@@ -1,0 +1,55 @@
+package app.trademonitoring.contract
+
+import app.trademonitoring.core.model.Symbol
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Протокол единственного WebSocket между клиентом и сервисом market.
+ * Клиент подписывается только на инструменты, видимые в слотах.
+ */
+@Serializable
+sealed interface ClientMessage {
+    @Serializable
+    @SerialName("subscribe")
+    data class Subscribe(val symbols: List<Symbol>) : ClientMessage
+
+    @Serializable
+    @SerialName("unsubscribe")
+    data class Unsubscribe(val symbols: List<Symbol>) : ClientMessage
+
+    @Serializable
+    @SerialName("ping")
+    data object Ping : ClientMessage
+}
+
+@Serializable
+sealed interface ServerMessage {
+    @Serializable
+    @SerialName("subscribed")
+    data class Subscribed(val symbols: List<Symbol>) : ServerMessage
+
+    @Serializable
+    @SerialName("tick")
+    data class TickUpdate(val tick: Tick) : ServerMessage
+
+    @Serializable
+    @SerialName("candle")
+    data class CandleUpdate(val candle: Candle) : ServerMessage
+
+    @Serializable
+    @SerialName("pong")
+    data object Pong : ServerMessage
+
+    @Serializable
+    @SerialName("error")
+    data class Error(val code: String, val message: String) : ServerMessage
+}
+
+/** Общие настройки JSON для клиента и сервера. */
+val ContractJson: Json = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+    classDiscriminator = "type"
+}
