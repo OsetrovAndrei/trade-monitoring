@@ -22,16 +22,16 @@ import kotlin.time.Duration.Companion.seconds
 
 private val log = LoggerFactory.getLogger("ExchangeStream")
 
-/** Клиентская пульсация: что и как часто отправлять бирже, чтобы она не закрыла соединение. */
+/** Client heartbeat: what to send to the exchange and how often, so it keeps the connection open. */
 data class Heartbeat(val interval: Duration, val message: String)
 
 /**
- * Описание одного WebSocket-соединения с биржей.
+ * One WebSocket connection to an exchange.
  *
- * @param name имя для логов и `/status/exchanges`, например `binance#0`.
- * @param onOpen сообщения после подключения (подписки); вызывается заново после каждого переподключения.
- * @param parse разбор текстового кадра; служебные ответы биржи (pong, подтверждения) возвращают пустой список.
- * @param idleTimeout если за это время не пришло ни одного кадра, соединение считается мёртвым и пересоздаётся.
+ * @param name name for logs and `/status/exchanges`, e.g. `binance#0`.
+ * @param onOpen messages after connecting (subscriptions); called again after every reconnect.
+ * @param parse parses a text frame; exchange control replies (pong, acks) return an empty list.
+ * @param idleTimeout if no frame arrives within this time, the connection is considered dead and recreated.
  */
 class StreamSpec(
     val name: String,
@@ -42,7 +42,7 @@ class StreamSpec(
     val parse: (String) -> List<Tick>,
 )
 
-/** HTTP-клиент для потоков бирж. Один на сервис: у CIO свой пул потоков. */
+/** HTTP client for exchange streams. One per service: CIO has its own thread pool. */
 fun exchangeHttpClient(): HttpClient = HttpClient(CIO) {
     install(WebSockets) {
         pingIntervalMillis = 20_000
@@ -50,8 +50,8 @@ fun exchangeHttpClient(): HttpClient = HttpClient(CIO) {
 }
 
 /**
- * Держит соединения из [specs] открытыми и сливает их сделки в один поток.
- * Обрыв, ошибка разбора кадра или тишина дольше `idleTimeout` ведут к переподключению с [Backoff].
+ * Keeps the connections from [specs] open and merges their trades into one stream.
+ * A drop, a frame parse error or silence longer than `idleTimeout` leads to a reconnect with [Backoff].
  */
 fun HttpClient.tickStream(
     specs: List<StreamSpec>,

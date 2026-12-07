@@ -23,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
-/** Сделки от адаптера биржи доходят через шину до клиента WebSocket. */
+/** Trades from an exchange adapter reach a WebSocket client through the bus. */
 class IngestionTest {
     private val config = ServiceConfig.fromEnv("market", 0, env = emptyMap())
 

@@ -1,14 +1,14 @@
 package app.trademonitoring.server.market
 
 /**
- * Какие биржи и инструменты слушает сервис market. Задаётся переменными окружения:
+ * Which exchanges and symbols the market service listens to. Set by environment variables:
  *
- * - `EXCHANGES` — список бирж через запятую (`binance,bybit`); пустая строка выключает все;
- * - `BINANCE_SYMBOLS`, `BYBIT_SYMBOLS` — тикеры через запятую в формате биржи (`BTCUSDT`);
- * - `BINANCE_WS_URL`, `BYBIT_WS_URL` — адреса потоков, если нужен другой эндпоинт или тестовая сеть.
+ * - `EXCHANGES` — comma-separated exchanges (`binance,bybit`); an empty string turns all off;
+ * - `BINANCE_SYMBOLS`, `BYBIT_SYMBOLS` — comma-separated tickers in exchange format (`BTCUSDT`);
+ * - `BINANCE_WS_URL`, `BYBIT_WS_URL` — stream URLs, when another endpoint or the testnet is needed.
  *
- * Токенизированные акции на Bybit (xStocks, например `AAPLXUSDT`) — обычные спотовые пары:
- * чтобы их слушать, достаточно добавить тикеры в `BYBIT_SYMBOLS`.
+ * Tokenized stocks on Bybit (xStocks such as `AAPLXUSDT`) are ordinary spot pairs:
+ * to listen to them, add the tickers to `BYBIT_SYMBOLS`.
  */
 data class MarketConfig(
     val exchanges: Set<String>,
@@ -24,7 +24,7 @@ data class MarketConfig(
         )
         val DEFAULT_BYBIT = listOf("BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT")
 
-        /** Без внешних бирж: для тестов и локального запуска без сети. */
+        /** No external exchanges: for tests and offline local runs. */
         val NONE = MarketConfig(emptySet(), emptyList(), emptyList(), null, null)
 
         fun fromEnv(env: Map<String, String> = System.getenv()) = MarketConfig(

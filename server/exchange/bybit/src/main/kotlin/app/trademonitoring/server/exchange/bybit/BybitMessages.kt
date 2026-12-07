@@ -16,11 +16,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.slf4j.LoggerFactory
 
-/** Разбор кадров публичного спотового потока Bybit v5 и сборка запросов подписки. */
+/** Parsing of Bybit v5 public spot frames and building of subscribe requests. */
 object BybitMessages {
     private val log = LoggerFactory.getLogger(BybitMessages::class.java)
 
-    /** Ограничение Bybit для спота: не больше 10 тем в одном запросе подписки. */
+    /** Bybit spot limit: at most 10 topics in one subscribe request. */
     const val MAX_ARGS_PER_SUBSCRIBE = 10
 
     fun topic(ticker: String) = "publicTrade.$ticker"
@@ -37,8 +37,8 @@ object BybitMessages {
     )
 
     /**
-     * Сделки из кадра. Служебные ответы (pong, подтверждение подписки) дают пустой список;
-     * неудачная подписка пишется в лог как предупреждение.
+     * Trades from a frame. Control replies (pong, subscribe ack) give an empty list;
+     * a failed subscription is logged as a warning.
      */
     fun parse(text: String): List<Tick> {
         val obj = ExchangeJson.parseToJsonElement(text).jsonObject
@@ -64,7 +64,7 @@ object BybitMessages {
         }
     }
 
-    /** Запросы подписки на сделки, пачками по [MAX_ARGS_PER_SUBSCRIBE] тем. */
+    /** Trade subscribe requests, in batches of [MAX_ARGS_PER_SUBSCRIBE] topics. */
     fun subscribeRequests(tickers: List<String>): List<String> =
         tickers.chunked(MAX_ARGS_PER_SUBSCRIBE).map { batch ->
             buildJsonObject {

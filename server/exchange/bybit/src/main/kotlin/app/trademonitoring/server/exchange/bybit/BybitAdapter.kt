@@ -13,11 +13,11 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Bybit v5, публичный спотовый поток сделок (`publicTrade.<TICKER>`).
- * Токенизированные акции (xStocks, например `AAPLXUSDT`) на Bybit обычные спотовые пары,
- * поэтому идут тем же путём: достаточно добавить тикер в список.
+ * Bybit v5 public spot trade stream (`publicTrade.<TICKER>`).
+ * Tokenized stocks (xStocks such as `AAPLXUSDT`) are ordinary spot pairs on Bybit,
+ * so they take the same path: just add the ticker to the list.
  *
- * @param topicsPerConnection сколько тикеров держать на одном соединении.
+ * @param topicsPerConnection how many tickers to keep on one connection.
  */
 class BybitAdapter(
     private val client: HttpClient,
@@ -35,7 +35,7 @@ class BybitAdapter(
                 name = "bybit#$i",
                 url = url,
                 onOpen = { BybitMessages.subscribeRequests(chunk).forEach { outgoing.send(Frame.Text(it)) } },
-                // Bybit рвёт соединение без пульсации; рекомендуют ping каждые 20 секунд.
+                // Bybit drops connections without a heartbeat; it recommends a ping every 20 seconds.
                 heartbeat = Heartbeat(20.seconds, BybitMessages.PING),
                 idleTimeout = 60.seconds,
                 parse = BybitMessages::parse,

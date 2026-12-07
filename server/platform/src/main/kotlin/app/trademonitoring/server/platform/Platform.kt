@@ -15,7 +15,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import org.slf4j.event.Level
 
-/** Общая обвязка каждого сервиса: JSON, логи запросов, ошибки, `/health`. */
+/** Common setup for every service: JSON, request logging, error handling, `/health`. */
 fun Application.installPlatform(config: ServiceConfig) {
     install(ContentNegotiation) { json(ContractJson) }
     install(CallLogging) {

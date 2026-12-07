@@ -12,8 +12,8 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 
 /**
- * Сервис market: адаптеры бирж, агрегатор свечей, аналитика и WebSocket-шлюз для клиентов.
- * Сейчас: сделки Binance и Bybit (спот) идут в шину, шлюз раздаёт их подписанным клиентам.
+ * The market service: exchange adapters, candle aggregator, analytics and the client WebSocket gateway.
+ * Now: Binance and Bybit spot trades go to the bus, and the gateway forwards them to subscribed clients.
  */
 fun main() {
     val config = ServiceConfig.fromEnv("market", defaultPort = 8081)

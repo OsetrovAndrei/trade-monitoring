@@ -18,15 +18,15 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("TickIngestor")
 
-/** Что слушать на одной бирже. */
+/** What to listen to on one exchange. */
 class ExchangeFeed(val adapter: ExchangeAdapter, val tickers: List<String>)
 
 @Serializable
 data class ExchangeStatusResponse(val exchange: String, val tickers: Int, val streams: List<StreamStatus>)
 
 /**
- * Перекладывает сделки из адаптеров бирж в шину: тема `md.<биржа>.<тикер>.trade`, тело — [Tick] в JSON.
- * Дальше их читают WebSocket-шлюз этого сервиса и, позже, агрегатор свечей и воркеры алертов.
+ * Moves trades from exchange adapters to the bus: subject `md.<exchange>.<ticker>.trade`, body is a [Tick] in JSON.
+ * The service's WebSocket gateway reads them, and later the candle aggregator and alert workers will too.
  */
 fun CoroutineScope.startIngestion(feeds: List<ExchangeFeed>, bus: EventBus): List<Job> = feeds
     .filter { it.tickers.isNotEmpty() }
@@ -41,7 +41,7 @@ private fun subjectOf(tick: Tick) = Subjects.trade(tick.symbol.exchange, tick.sy
 
 private fun encode(tick: Tick) = ContractJson.encodeToString(Tick.serializer(), tick).encodeToByteArray()
 
-/** `GET /status/exchanges`: подключены ли биржи, сколько сообщений пришло, когда было последнее. */
+/** `GET /status/exchanges`: whether exchanges are connected, how many messages arrived, when the last one did. */
 fun Application.installExchangeStatus(feeds: List<ExchangeFeed>) {
     routing {
         get("/status/exchanges") {

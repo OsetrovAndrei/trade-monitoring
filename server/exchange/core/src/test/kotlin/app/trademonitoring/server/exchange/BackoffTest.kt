@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class BackoffTest {
-    /** Random, который всегда даёт 0: паузы без случайной добавки. */
+    /** A Random that always returns 0: delays without jitter. */
     private val noJitter = object : Random() {
         override fun nextBits(bitCount: Int) = 0
     }

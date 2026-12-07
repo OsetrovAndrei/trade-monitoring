@@ -32,7 +32,7 @@ class TickStreamTest {
                 webSocket("/ws") {
                     subscriptions += (incoming.receive() as Frame.Text).readText()
                     val n = connections.incrementAndGet()
-                    // Каждое соединение отдаёт одну сделку и закрывается, как биржа при обрыве.
+                    // Each connection sends one trade and closes, like an exchange dropping the link.
                     send(Frame.Text("$n"))
                 }
             }

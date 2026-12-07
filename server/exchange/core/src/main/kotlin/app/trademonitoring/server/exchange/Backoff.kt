@@ -6,9 +6,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Пауза перед переподключением: растёт вдвое до [max], плюс случайная добавка до 20%,
- * чтобы после сбоя биржи все соединения не ломились обратно в одну и ту же секунду.
- * Биржи банят за частые переподключения (Bybit: не больше 500 соединений за 5 минут).
+ * Delay before reconnecting: doubles up to [max], plus random jitter of up to 20%,
+ * so that after an exchange outage all connections don't rush back in the same second.
+ * Exchanges ban frequent reconnects (Bybit: at most 500 connections per 5 minutes).
  */
 class Backoff(
     private val initial: Duration = 1.seconds,

@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Спот Binance: поток агрегированных сделок `<ticker>@aggTrade` через комбинированный стрим.
- * Подписка задаётся в URL, поэтому после переподключения ничего досылать не нужно.
- * Пульсацию ведёт Binance (ping от сервера), Ktor отвечает pong сам.
- * Binance рвёт соединение раз в 24 часа, это обычное переподключение.
+ * Binance spot: aggregated trades `<ticker>@aggTrade` over a combined stream.
+ * The subscription lives in the URL, so nothing needs to be re-sent after a reconnect.
+ * Binance drives the heartbeat (server pings), Ktor answers pongs itself.
+ * Binance drops connections every 24 hours; that is an ordinary reconnect.
  */
 class BinanceAdapter(
     private val client: HttpClient,
@@ -25,7 +25,7 @@ class BinanceAdapter(
     override val status: StreamStatusRegistry = StreamStatusRegistry()
 
     init {
-        require(streamsPerConnection in 1..1024) { "Binance допускает до 1024 стримов на соединение" }
+        require(streamsPerConnection in 1..1024) { "Binance allows up to 1024 streams per connection" }
     }
 
     override fun trades(tickers: Collection<String>): Flow<Tick> {

@@ -1,4 +1,4 @@
-# Локальный запуск и первый VPS: четыре сервиса, NATS JetStream, PostgreSQL + TimescaleDB, Redis.
+# Local run and first VPS: four services, NATS JetStream, PostgreSQL + TimescaleDB, Redis.
 # docker compose up --build
 x-service: &service
   build:
@@ -21,7 +21,7 @@ services:
     environment:
       <<: *env
       PORT: "8081"
-      # Биржи и тикеры; пусто = значения по умолчанию из MarketConfig. EXCHANGES="" выключает все биржи.
+      # Exchanges and tickers; empty = MarketConfig defaults. EXCHANGES="" turns all exchanges off.
       EXCHANGES: ${EXCHANGES:-binance,bybit}
       BINANCE_SYMBOLS: ${BINANCE_SYMBOLS:-}
       BYBIT_SYMBOLS: ${BYBIT_SYMBOLS:-}

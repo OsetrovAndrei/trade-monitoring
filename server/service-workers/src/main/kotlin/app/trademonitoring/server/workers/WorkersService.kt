@@ -8,7 +8,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 
 /**
- * Сервис workers: сбор новостей, проверка алертов, уведомления (FCM, Telegram), синхронизация портфеля.
+ * The workers service: news ingestion, alert evaluation, notifications (FCM, Telegram), portfolio sync.
  */
 fun main() {
     val config = ServiceConfig.fromEnv("workers", defaultPort = 8084)

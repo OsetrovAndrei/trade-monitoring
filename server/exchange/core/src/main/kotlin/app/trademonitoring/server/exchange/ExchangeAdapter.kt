@@ -4,17 +4,17 @@ import app.trademonitoring.contract.Tick
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Адаптер одной биржи: превращает её публичный поток сделок в общие [Tick].
- * Поток не заканчивается сам: при обрыве адаптер переподключается с паузой ([Backoff]).
- * Остановить его можно только отменой корутины, которая его собирает.
+ * One exchange's adapter: turns its public trade stream into shared [Tick]s.
+ * The stream never ends by itself: on a drop the adapter reconnects after a delay ([Backoff]).
+ * It stops only when the coroutine collecting it is cancelled.
  */
 interface ExchangeAdapter {
-    /** Код биржи в верхнем регистре, как в [app.trademonitoring.core.model.Symbol]: `BINANCE`, `BYBIT`. */
+    /** Exchange code in upper case, as in [app.trademonitoring.core.model.Symbol]: `BINANCE`, `BYBIT`. */
     val exchange: String
 
-    /** Состояние соединений адаптера, для `/status/exchanges` и логов. */
+    /** State of the adapter's connections, for `/status/exchanges` and logs. */
     val status: StreamStatusRegistry
 
-    /** Сделки по тикерам биржи (`BTCUSDT`). Тикеры передаются в том виде, в каком их ждёт биржа. */
+    /** Trades for exchange tickers (`BTCUSDT`). Tickers are passed in the form the exchange expects. */
     fun trades(tickers: Collection<String>): Flow<Tick>
 }

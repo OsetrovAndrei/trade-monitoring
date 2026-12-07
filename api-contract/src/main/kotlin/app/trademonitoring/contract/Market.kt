@@ -4,7 +4,7 @@ import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import kotlinx.serialization.Serializable
 
-/** Сделка или обновление цены. Время в миллисекундах UTC. */
+/** A trade or price update. Time in UTC milliseconds. */
 @Serializable
 data class Tick(
     val symbol: Symbol,

@@ -1,4 +1,4 @@
--- У каждого сервиса своя схема. Чужие таблицы не читаем: данные других сервисов только через их API или события.
+-- Each service owns its schema. Never read another service's tables: use its API or events.
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 CREATE SCHEMA IF NOT EXISTS market;
 CREATE SCHEMA IF NOT EXISTS core;

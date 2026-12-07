@@ -3,7 +3,7 @@ package app.trademonitoring.server.exchange
 import kotlinx.serialization.Serializable
 import java.util.concurrent.ConcurrentHashMap
 
-/** Снимок состояния одного WebSocket-соединения с биржей. */
+/** Snapshot of one WebSocket connection to an exchange. */
 @Serializable
 data class StreamStatus(
     val name: String,
@@ -14,7 +14,7 @@ data class StreamStatus(
     val lastError: String?,
 )
 
-/** Состояние всех соединений адаптера. Пишут соединения, читает `/status/exchanges`. */
+/** State of all adapter connections. Connections write it, `/status/exchanges` reads it. */
 class StreamStatusRegistry {
     private val streams = ConcurrentHashMap<String, StreamStatus>()
 

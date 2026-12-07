@@ -9,12 +9,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Разбор кадров Binance. Чистые функции, без сети. */
+/** Binance frame parsing. Pure functions, no network. */
 object BinanceMessages {
     /**
-     * Кадр комбинированного стрима (`{"stream":..,"data":{..}}`) или «сырой» aggTrade.
-     * Ответы на подписку и другие события дают пустой список.
-     * Битый JSON бросает исключение: поток его залогирует и пропустит кадр.
+     * A combined-stream frame (`{"stream":..,"data":{..}}`) or a raw aggTrade.
+     * Subscription responses and other events give an empty list.
+     * Malformed JSON throws: the stream logs it and skips the frame.
      */
     fun parse(text: String): List<Tick> {
         val root = ExchangeJson.parseToJsonElement(text).jsonObject
