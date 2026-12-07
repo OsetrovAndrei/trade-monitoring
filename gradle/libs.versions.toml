@@ -15,7 +15,7 @@ hikari = "7.1.0"
 lettuce = "7.9.0.RELEASE"
 anthropic = "3.17.0"
 konsist = "0.18.1"
-junit = "5.13.4"
+junit = "6.1.3"
 compose-bom = "2026.12.00"
 activity-compose = "1.12.0"
 
