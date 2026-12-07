@@ -1,29 +1,29 @@
 # TradeMonitoring
 
-Приложение с графиками криптовалют и токенизированных акций (позже акции США и, по желанию, MOEX) и лентой финансовых новостей. Нативный Android-клиент на Kotlin и Jetpack Compose, сервер на Kotlin и Ktor.
+An app with charts for crypto and tokenized stocks (later US stocks and, optionally, MOEX) plus a financial news feed. Native Android client in Kotlin and Jetpack Compose; server in Kotlin and Ktor.
 
-## Структура
+## Structure
 
-| Модуль | Что внутри |
+| Module | Contents |
 | --- | --- |
-| `core:model` | Общие модели без `android.*` и Ktor: `Symbol` (`БИРЖА:ТИКЕР`), таймфреймы, метки происхождения контента |
-| `api-contract` | DTO REST и протокол WebSocket, общий для клиента и сервера |
-| `server:platform` | `EventBus` (NATS или в памяти), конфиг из окружения, `/health`, JSON, логи |
-| `server:service-market` | Биржи, свечи, аналитика, WebSocket-шлюз `/ws/v1/market` |
-| `server:service-core-api` | Вход, рабочие пространства, портфель, правила алертов, история |
-| `server:service-assistant` | ИИ-помощник на Claude |
-| `server:service-workers` | Новости, проверка алертов, уведомления |
-| `tools:architecture-tests` | Konsist-тесты границ: сервисы не импортируют друг друга, только платформа знает про NATS, общие модули без Android и Ktor |
-| `app` | Android-приложение (minSdk 28, Android 9) |
-| `build-logic` | Gradle convention-плагины `tm.kotlin-jvm` и `tm.ktor-service` |
+| `core:model` | Shared models with no `android.*` or Ktor: `Symbol` (`EXCHANGE:TICKER`), timeframes, content origin tags |
+| `api-contract` | REST DTOs and the WebSocket protocol, shared by client and server |
+| `server:platform` | `EventBus` (NATS or in-memory), environment config, `/health`, JSON, logging |
+| `server:service-market` | Exchanges, candles, analytics, WebSocket gateway `/ws/v1/market` |
+| `server:service-core-api` | Sign-in, workspaces, portfolio, alert rules, history |
+| `server:service-assistant` | AI assistant on Claude |
+| `server:service-workers` | News, alert evaluation, notifications |
+| `tools:architecture-tests` | Konsist boundary tests: services don't import each other, only the platform knows about NATS, shared modules stay free of Android and Ktor |
+| `app` | Android app (minSdk 28, Android 9) |
+| `build-logic` | Gradle convention plugins `tm.kotlin-jvm` and `tm.ktor-service` |
 
-## Запуск
+## Running
 
 ```bash
-# Сервер: сборка и тесты (без Android SDK)
+# Server: build and tests (no Android SDK needed)
 ./gradlew -Ptm.skipAndroid=true build
 
-# Всё окружение: 4 сервиса, NATS JetStream, PostgreSQL + TimescaleDB, Redis
+# Full environment: 4 services, NATS JetStream, PostgreSQL + TimescaleDB, Redis
 docker compose up --build
 curl localhost:8081/health
 
@@ -31,11 +31,11 @@ curl localhost:8081/health
 ./gradlew :app:installDebug
 ```
 
-Без `NATS_URL` сервис запускается с шиной в памяти: удобно поднимать один сервис из IDE.
+Without `NATS_URL` a service starts with an in-memory bus, which is handy for running a single service from the IDE.
 
-## Правила
+## Rules
 
-1. Сервисы общаются только событиями через `EventBus` и HTTP-API из `api-contract`, не импортируя код друг друга.
-2. У каждого сервиса своя схема в PostgreSQL (`market`, `core`, `assistant`, `workers`); чужие таблицы не читаем.
-3. Всё, что связано с Россией, помечено `ContentOrigin.RU` и по умолчанию скрыто.
-4. Секреты только через переменные окружения.
+1. Services communicate only through `EventBus` events and the HTTP APIs in `api-contract`, never by importing each other's code.
+2. Each service owns its PostgreSQL schema (`market`, `core`, `assistant`, `workers`); never read another service's tables.
+3. Everything Russia-related is tagged `ContentOrigin.RU` and hidden by default.
+4. Secrets only via environment variables.

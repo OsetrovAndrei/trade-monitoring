@@ -8,8 +8,8 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 
 /**
- * Сервис market: адаптеры бирж, агрегатор свечей, аналитика и WebSocket-шлюз для клиентов.
- * Адаптеры бирж появятся на неделях 6–8; сейчас шлюз раздаёт то, что приходит в шину.
+ * The market service: exchange adapters, candle aggregator, analytics and the client WebSocket gateway.
+ * Exchange adapters arrive in weeks 6–8; for now the gateway forwards whatever reaches the bus.
  */
 fun main() {
     val config = ServiceConfig.fromEnv("market", defaultPort = 8081)

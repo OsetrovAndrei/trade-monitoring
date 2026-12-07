@@ -1,6 +1,6 @@
 package app.trademonitoring.server.platform
 
-/** Настройки сервиса из переменных окружения. Секреты в код и репозиторий не попадают. */
+/** Service settings from environment variables. Secrets never go into code or the repository. */
 data class ServiceConfig(
     val serviceName: String,
     val port: Int,
@@ -20,6 +20,6 @@ data class ServiceConfig(
         )
     }
 
-    /** NATS, если задан NATS_URL; иначе шина в памяти (локальный запуск одного сервиса). */
+    /** NATS if NATS_URL is set; otherwise an in-memory bus (running a single service locally). */
     fun createEventBus(): EventBus = natsUrl?.let { NatsEventBus(it, serviceName) } ?: InMemoryEventBus()
 }

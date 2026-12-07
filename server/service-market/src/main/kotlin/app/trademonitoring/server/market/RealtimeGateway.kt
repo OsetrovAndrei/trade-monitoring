@@ -26,12 +26,12 @@ import kotlin.time.Duration.Companion.seconds
 
 private val log = LoggerFactory.getLogger("RealtimeGateway")
 
-/** Максимум подписок на одно соединение: 9 слотов графиков плюс запас на список наблюдения. */
+/** Max subscriptions per connection: 9 chart slots plus headroom for the watchlist. */
 const val MAX_SUBSCRIPTIONS = 64
 
 /**
- * WebSocket `/ws/v1/market`: клиент держит одно соединение и подписывается только на видимые инструменты.
- * Прореживание потока, снапшот из Redis и ContentPolicy добавляются на неделях 6–8.
+ * WebSocket `/ws/v1/market`: the client keeps one connection and subscribes only to visible symbols.
+ * Throttling, Redis snapshots and ContentPolicy are added in weeks 6–8.
  */
 fun Application.installRealtimeGateway(bus: EventBus) {
     install(WebSockets) {
@@ -58,13 +58,13 @@ private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus) {
             if (frame !is Frame.Text) continue
             val message = runCatching { ContractJson.decodeFromString(ClientMessage.serializer(), frame.readText()) }
                 .getOrElse {
-                    send(ServerMessage.Error("bad_message", "Не удалось разобрать сообщение"))
+                    send(ServerMessage.Error("bad_message", "Could not parse message"))
                     continue
                 }
             when (message) {
                 is ClientMessage.Subscribe -> {
                     if (subscriptions.size + message.symbols.size > MAX_SUBSCRIPTIONS) {
-                        send(ServerMessage.Error("too_many_subscriptions", "Не больше $MAX_SUBSCRIPTIONS инструментов"))
+                        send(ServerMessage.Error("too_many_subscriptions", "At most $MAX_SUBSCRIPTIONS symbols"))
                     } else {
                         subscriptions += message.symbols
                         send(ServerMessage.Subscribed(subscriptions.toList()))

@@ -1,4 +1,4 @@
-// Общие настройки для всех JVM-модулей: Kotlin, JDK 21, JUnit 5.
+// Common settings for all JVM modules: Kotlin, JDK 21, JUnit 5.
 import org.gradle.api.artifacts.VersionCatalogsExtension
 
 plugins {

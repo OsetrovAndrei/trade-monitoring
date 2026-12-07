@@ -14,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.trademonitoring.core.model.Symbol
 
-/** Заглушка до недель 3–4: дизайн-система «Аврора» и сетка графиков появятся отдельными feature-модулями. */
+/** Placeholder until weeks 3–4: the Aurora design system and chart grid arrive as separate feature modules. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
