@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      kotlin-and-ktor: { patterns: ["org.jetbrains.kotlin*", "io.ktor*", "org.jetbrains.kotlinx*"] }
+      androidx: { patterns: ["androidx.*", "com.android.*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

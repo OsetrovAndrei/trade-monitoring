@@ -1,0 +1,62 @@
+# Локальный запуск и первый VPS: четыре сервиса, NATS JetStream, PostgreSQL + TimescaleDB, Redis.
+# docker compose up --build
+x-service: &service
+  build:
+    context: .
+    dockerfile: deploy/Dockerfile
+  restart: unless-stopped
+  environment: &env
+    NATS_URL: nats://nats:4222
+    DATABASE_URL: jdbc:postgresql://postgres:5432/trademonitoring
+    DATABASE_USER: trademonitoring
+    DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-password}
+    REDIS_URL: redis://redis:6379
+  depends_on: [nats, postgres, redis]
+
+services:
+  market:
+    <<: *service
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { SERVICE: market } }
+    ports: ["8081:8081"]
+    environment: { <<: *env, PORT: "8081" }
+
+  core-api:
+    <<: *service
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { SERVICE: core-api } }
+    ports: ["8082:8082"]
+    environment: { <<: *env, PORT: "8082" }
+
+  assistant:
+    <<: *service
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { SERVICE: assistant } }
+    ports: ["8083:8083"]
+    environment: { <<: *env, PORT: "8083", ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}" }
+
+  workers:
+    <<: *service
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { SERVICE: workers } }
+    ports: ["8084:8084"]
+    environment: { <<: *env, PORT: "8084" }
+
+  nats:
+    image: nats:2.12-alpine
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports: ["4222:4222", "8222:8222"]
+    volumes: [nats-data:/data]
+
+  postgres:
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      POSTGRES_DB: trademonitoring
+      POSTGRES_USER: trademonitoring
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-password}
+    ports: ["5432:5432"]
+    volumes: [pg-data:/var/lib/postgresql/data, ./deploy/postgres-init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+volumes:
+  nats-data:
+  pg-data:
