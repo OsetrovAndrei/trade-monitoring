@@ -6,8 +6,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Протокол единственного WebSocket между клиентом и сервисом market.
- * Клиент подписывается только на инструменты, видимые в слотах.
+ * Protocol of the single WebSocket between the client and the market service.
+ * The client subscribes only to symbols visible in its slots.
  */
 @Serializable
 sealed interface ClientMessage {
@@ -47,7 +47,7 @@ sealed interface ServerMessage {
     data class Error(val code: String, val message: String) : ServerMessage
 }
 
-/** Общие настройки JSON для клиента и сервера. */
+/** Shared JSON settings for client and server. */
 val ContractJson: Json = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true

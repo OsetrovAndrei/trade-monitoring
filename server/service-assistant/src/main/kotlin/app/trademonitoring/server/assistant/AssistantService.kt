@@ -8,7 +8,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 
 /**
- * Сервис assistant: ИИ-помощник на Claude (официальный Java SDK), ответы потоком через SSE. Выключен по умолчанию; модуль появится на этапе 4.
+ * The assistant service: AI assistant on Claude (official Java SDK), streamed over SSE. Off by default; arrives in stage 4.
  */
 fun main() {
     val config = ServiceConfig.fromEnv("assistant", defaultPort = 8083)

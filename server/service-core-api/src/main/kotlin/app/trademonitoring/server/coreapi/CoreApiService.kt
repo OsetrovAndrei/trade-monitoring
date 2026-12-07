@@ -8,7 +8,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 
 /**
- * Сервис core-api: вход, рабочие пространства, портфель, правила алертов, история свечей, календарь, replay.
+ * The core-api service: sign-in, workspaces, portfolio, alert rules, candle history, calendar, replay.
  */
 fun main() {
     val config = ServiceConfig.fromEnv("core-api", defaultPort = 8082)

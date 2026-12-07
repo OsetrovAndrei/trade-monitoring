@@ -17,11 +17,11 @@ dependencyResolutionManagement {
 
 rootProject.name = "trade-monitoring"
 
-// Общие модули: чистый Kotlin, без android.*, чтобы их можно было перевести на KMP.
+// Shared modules: pure Kotlin, no android.*, so they can move to KMP later.
 include(":core:model")
 include(":api-contract")
 
-// Сервер: общая платформа и четыре сервиса (вариант B из плана).
+// Server: shared platform and four services (option B from the plan).
 include(":server:platform")
 include(":server:service-market")
 include(":server:service-core-api")
@@ -30,8 +30,8 @@ include(":server:service-workers")
 
 include(":tools:architecture-tests")
 
-// Android-приложение. -Ptm.skipAndroid=true собирает только серверную часть
-// (например, там, где нет доступа к Google Maven или Android SDK).
+// Android app. -Ptm.skipAndroid=true builds only the server side
+// (e.g. where Google Maven or the Android SDK is unavailable).
 if (!providers.gradleProperty("tm.skipAndroid").map { it.toBoolean() }.getOrElse(false)) {
     include(":app")
 }

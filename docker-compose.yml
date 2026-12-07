@@ -1,4 +1,4 @@
-# Локальный запуск и первый VPS: четыре сервиса, NATS JetStream, PostgreSQL + TimescaleDB, Redis.
+# Local run and first VPS: four services, NATS JetStream, PostgreSQL + TimescaleDB, Redis.
 # docker compose up --build
 x-service: &service
   build:

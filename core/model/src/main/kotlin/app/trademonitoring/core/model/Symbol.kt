@@ -3,14 +3,14 @@ package app.trademonitoring.core.model
 import kotlinx.serialization.Serializable
 
 /**
- * Универсальный идентификатор инструмента в формате `БИРЖА:ТИКЕР`, например `BINANCE:BTCUSDT`.
- * Биржа хранится в верхнем регистре, тикер как есть у провайдера.
+ * Universal instrument identifier in `EXCHANGE:TICKER` form, e.g. `BINANCE:BTCUSDT`.
+ * The exchange is upper-case; the ticker is kept as the provider spells it.
  */
 @Serializable
 @JvmInline
 value class Symbol(val value: String) {
     init {
-        require(PATTERN.matches(value)) { "Ожидается формат БИРЖА:ТИКЕР, получено '$value'" }
+        require(PATTERN.matches(value)) { "Expected EXCHANGE:TICKER, got '$value'" }
     }
 
     val exchange: String get() = value.substringBefore(':')

@@ -5,8 +5,8 @@ import com.lemonappdev.konsist.api.verify.assertFalse
 import kotlin.test.Test
 
 /**
- * Границы между модулями проверяются на каждой сборке, а не обещаются.
- * Если тест упал, значит код начал срастаться, и выносить его потом будет дорого.
+ * Module boundaries are checked on every build, not just promised.
+ * If this fails, code is starting to entangle, and untangling it later will be expensive.
  */
 class ModuleBoundariesTest {
     private val services = listOf("market", "coreapi", "assistant", "workers")

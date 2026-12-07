@@ -11,9 +11,9 @@ import kotlinx.coroutines.channels.BufferOverflow
 import java.time.Duration
 
 /**
- * Шина на NATS. Core NATS для рыночного потока (низкая задержка, без хранения);
- * JetStream-потоки для событий, которые нельзя терять (алерты, новости), добавляются
- * в сервисах через [connection] по мере появления этих функций.
+ * NATS-backed bus. Core NATS for market data (low latency, no persistence);
+ * JetStream streams for events that must not be lost (alerts, news) are added
+ * in services via [connection] as those features arrive.
  */
 class NatsEventBus(url: String, connectionName: String) : EventBus {
     val connection: Connection = Nats.connect(

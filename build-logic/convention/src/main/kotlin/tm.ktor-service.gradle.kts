@@ -1,4 +1,4 @@
-// Сервис на Ktor: запускаемое приложение с Netty, JSON и общей платформой.
+// A Ktor service: runnable application with Netty, JSON and the shared platform.
 import org.gradle.api.artifacts.VersionCatalogsExtension
 
 plugins {

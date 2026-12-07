@@ -1,4 +1,4 @@
-# Один Dockerfile на все сервисы: SERVICE = market | core-api | assistant | workers
+# One Dockerfile for all services: SERVICE = market | core-api | assistant | workers
 FROM eclipse-temurin:21-jdk AS build
 ARG SERVICE
 WORKDIR /src

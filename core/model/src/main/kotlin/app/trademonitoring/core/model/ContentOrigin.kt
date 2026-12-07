@@ -3,8 +3,8 @@ package app.trademonitoring.core.model
 import kotlinx.serialization.Serializable
 
 /**
- * Метки происхождения контента. По ним ContentPolicy на сервере решает, что показывать пользователю.
- * Всё, что связано с Россией, помечено [RU] и по умолчанию скрыто.
+ * Content origin tags. The server-side ContentPolicy uses them to decide what to show the user.
+ * Everything Russia-related is tagged [RU] and hidden by default.
  */
 @Serializable
 enum class ContentOrigin { GLOBAL, US, EU, UA, RU }
