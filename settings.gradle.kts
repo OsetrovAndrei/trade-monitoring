@@ -28,6 +28,11 @@ include(":server:service-core-api")
 include(":server:service-assistant")
 include(":server:service-workers")
 
+// Адаптеры бирж: общий каркас и по модулю на биржу, чтобы любую можно было выключить из сборки.
+include(":server:exchange:core")
+include(":server:exchange:binance")
+include(":server:exchange:bybit")
+
 include(":tools:architecture-tests")
 
 // Android-приложение. -Ptm.skipAndroid=true собирает только серверную часть

@@ -35,6 +35,23 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    fun `exchange adapters know nothing about services or each other`() {
+        val exchanges = listOf("binance", "bybit")
+        Konsist.scopeFromProduction()
+            .files
+            .filter { it.packagee?.name?.startsWith("app.trademonitoring.server.exchange") == true }
+            .assertFalse { file ->
+                val pkg = file.packagee?.name.orEmpty()
+                val own = exchanges.firstOrNull { pkg.startsWith("app.trademonitoring.server.exchange.$it") }
+                file.imports.any { imp ->
+                    services.any { imp.name.startsWith("app.trademonitoring.server.$it.") } ||
+                        imp.name.startsWith("app.trademonitoring.server.platform.") ||
+                        exchanges.filter { it != own }.any { imp.name.startsWith("app.trademonitoring.server.exchange.$it.") }
+                }
+            }
+    }
+
+    @Test
     fun `only the platform talks to NATS directly`() {
         Konsist.scopeFromProduction()
             .files
