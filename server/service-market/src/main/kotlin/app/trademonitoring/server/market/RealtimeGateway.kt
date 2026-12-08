@@ -1,10 +1,12 @@
 package app.trademonitoring.server.market
 
+import app.trademonitoring.contract.Candle
 import app.trademonitoring.contract.ClientMessage
 import app.trademonitoring.contract.ContractJson
 import app.trademonitoring.contract.ServerMessage
 import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.model.Symbol
+import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.server.platform.EventBus
 import app.trademonitoring.server.platform.Subjects
 import io.ktor.server.application.Application
@@ -45,12 +47,19 @@ fun Application.installRealtimeGateway(bus: EventBus) {
 
 private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus) {
     val subscriptions = ConcurrentHashMap.newKeySet<Symbol>()
+    val timeframes = ConcurrentHashMap.newKeySet<Timeframe>()
 
     val forwarder = launch {
         bus.subscribe(Subjects.ALL_TRADES)
             .mapNotNull { msg -> runCatching { ContractJson.decodeFromString(Tick.serializer(), msg.payload.decodeToString()) }.getOrNull() }
             .filter { it.symbol in subscriptions }
             .collect { tick -> send(ServerMessage.TickUpdate(tick)) }
+    }
+    val candleForwarder = launch {
+        bus.subscribe(Subjects.ALL_CANDLES)
+            .mapNotNull { msg -> runCatching { ContractJson.decodeFromString(Candle.serializer(), msg.payload.decodeToString()) }.getOrNull() }
+            .filter { it.symbol in subscriptions && it.timeframe in timeframes }
+            .collect { candle -> send(ServerMessage.CandleUpdate(candle)) }
     }
 
     try {
@@ -67,12 +76,14 @@ private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus) {
                         send(ServerMessage.Error("too_many_subscriptions", "At most $MAX_SUBSCRIPTIONS symbols"))
                     } else {
                         subscriptions += message.symbols
-                        send(ServerMessage.Subscribed(subscriptions.toList()))
+                        timeframes += message.timeframes
+                        send(ServerMessage.Subscribed(subscriptions.toList(), timeframes.sorted()))
                     }
                 }
                 is ClientMessage.Unsubscribe -> {
                     subscriptions -= message.symbols.toSet()
-                    send(ServerMessage.Subscribed(subscriptions.toList()))
+                    timeframes -= message.timeframes.toSet()
+                    send(ServerMessage.Subscribed(subscriptions.toList(), timeframes.sorted()))
                 }
                 ClientMessage.Ping -> send(ServerMessage.Pong)
             }
@@ -81,6 +92,7 @@ private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus) {
         log.debug("WebSocket closed: {}", e.message)
     } finally {
         forwarder.cancel()
+        candleForwarder.cancel()
     }
 }
 

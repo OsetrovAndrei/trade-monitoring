@@ -13,7 +13,7 @@ import io.ktor.server.netty.Netty
 
 /**
  * The market service: exchange adapters, candle aggregator, analytics and the client WebSocket gateway.
- * Now: Binance and Bybit spot trades go to the bus, and the gateway forwards them to subscribed clients.
+ * Now: Binance and Bybit spot trades go to the bus, candles are built from them, and the gateway forwards both to subscribed clients.
  */
 fun main() {
     val config = ServiceConfig.fromEnv("market", defaultPort = 8081)
@@ -39,4 +39,5 @@ fun Application.marketModule(config: ServiceConfig, bus: EventBus, feeds: List<E
     installRealtimeGateway(bus)
     installExchangeStatus(feeds)
     startIngestion(feeds, bus)
+    startCandlePublisher(bus)
 }

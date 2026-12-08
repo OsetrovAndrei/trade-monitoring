@@ -1,6 +1,7 @@
 package app.trademonitoring.contract
 
 import app.trademonitoring.core.model.Symbol
+import app.trademonitoring.core.model.Timeframe
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -11,13 +12,17 @@ import kotlinx.serialization.json.Json
  */
 @Serializable
 sealed interface ClientMessage {
+    /**
+     * Ticks for [symbols]; with [timeframes], also live candles of those timeframes for every subscribed symbol.
+     * Both lists add to what the connection already has.
+     */
     @Serializable
     @SerialName("subscribe")
-    data class Subscribe(val symbols: List<Symbol>) : ClientMessage
+    data class Subscribe(val symbols: List<Symbol>, val timeframes: List<Timeframe> = emptyList()) : ClientMessage
 
     @Serializable
     @SerialName("unsubscribe")
-    data class Unsubscribe(val symbols: List<Symbol>) : ClientMessage
+    data class Unsubscribe(val symbols: List<Symbol>, val timeframes: List<Timeframe> = emptyList()) : ClientMessage
 
     @Serializable
     @SerialName("ping")
@@ -28,7 +33,7 @@ sealed interface ClientMessage {
 sealed interface ServerMessage {
     @Serializable
     @SerialName("subscribed")
-    data class Subscribed(val symbols: List<Symbol>) : ServerMessage
+    data class Subscribed(val symbols: List<Symbol>, val timeframes: List<Timeframe> = emptyList()) : ServerMessage
 
     @Serializable
     @SerialName("tick")

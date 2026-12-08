@@ -49,7 +49,7 @@ class IngestionTest {
         ws.webSocket("/ws/v1/market") {
             send(Frame.Text(ContractJson.encodeToString(ClientMessage.serializer(), ClientMessage.Subscribe(listOf(btc)))))
             incoming.receive() // subscribed
-            bus.subscriberCount.first { it > 0 }
+            bus.subscriberCount.first { it >= BUS_SUBSCRIBERS_WITH_ONE_CLIENT }
             adapter.ticks.subscriptionCount.first { it > 0 }
 
             adapter.ticks.emit(Tick(btc, 91_000.0, 0.01, 42))

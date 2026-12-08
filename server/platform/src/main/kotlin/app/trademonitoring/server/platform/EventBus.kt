@@ -22,6 +22,7 @@ object Subjects {
     fun trade(exchange: String, ticker: String) = "md.${exchange.lowercase()}.$ticker.trade"
     fun candle(exchange: String, ticker: String, timeframe: String) = "md.${exchange.lowercase()}.$ticker.candle.$timeframe"
     const val ALL_TRADES = "md.*.*.trade"
+    const val ALL_CANDLES = "md.*.*.candle.*"
     const val NEWS_INGESTED = "news.ingested"
     const val ALERT_TRIGGERED = "alerts.triggered"
 }
