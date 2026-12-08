@@ -7,6 +7,7 @@ The owner (Andrew) writes in Russian: chat replies and user-facing docs are in R
 ## Read first
 - `README.md`: module map and the four architectural rules.
 - `docs/agents.md`: who does what (agents, models, skills, parallel work). Check it before splitting work.
+- `docs/roadmap.md`: MVP waves and streams. Find your stream's row first: the modules you own, what you depend on and when you are done.
 - Exchange/environment quirks: project memory note `server-market-exchanges`.
 
 ## Commands
@@ -23,7 +24,7 @@ docker compose up --build                      # full environment
 ## Architecture (do not break)
 - Multi-module is mandatory: shared `core:*`, reusable `feature:*`, `api-contract`, `server:*`. New code goes into the right module, never into `app` just because it is handy.
 - Client: MVVM/UDF, immutable `UiState`, one-way events, Navigation 3. A domain/use-case layer only where logic is reused. Not classic MVVM+Clean.
-- Shared modules (`core:*`, `api-contract`) are pure Kotlin: no `android.*`, no Ktor, no `server.*`. Konsist enforces it (`tools:architecture-tests`).
+- Shared pure-Kotlin modules (`core:model`, `core:common`, `core:domain`, `api-contract`): no `android.*`, no Ktor, no `server.*`. Konsist enforces it (`tools:architecture-tests`). The other `core:*` modules (design system, charts, data, database) are Android libraries; see the module map in `docs/roadmap.md`.
 - Server services talk only via `EventBus` events and `api-contract` HTTP; each owns its PostgreSQL schema; only `server:platform` touches NATS.
 - Client stays thin: logic lives on the server, the contract is the OpenAPI/WS in `api-contract`.
 - Everything Russia-related (MOEX, RUB pairs, RU media, RU issuers' news) is tagged `ContentOrigin.RU`, hidden by default, filtered server-side, and lives in separable modules.
