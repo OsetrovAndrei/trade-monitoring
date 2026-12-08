@@ -34,6 +34,7 @@ docker compose up --build                      # full environment
 
 ## Workflow
 - Small PRs, one concern each, CI green before asking for review. Plan first for anything touching more than ~3 files or a module boundary.
+- Merging (Andrew, 2026-12-08): a simple PR (tests, docs, translations, dependency bumps) is merged by its own thread once CI is green and `reviewer` found nothing blocking. Anything else waits for Andrew.
 - Commits: author `Andrew Osetrov <AndruxaOsetrov@gmail.com>` (set via local git config), Claude as `Co-Authored-By` trailer.
 - PR title and body in English; follow `.github/pull_request_template.md`.
 - Add or update tests with the code. Contract changes (`api-contract`) need a test in `WsProtocolTest` style.

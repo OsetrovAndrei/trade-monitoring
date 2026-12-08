@@ -24,6 +24,7 @@ Rule of thumb: Opus decides and checks, Sonnet builds, Haiku looks things up and
 4. `test-writer` covers it (or the implementer does for small tasks).
 5. `reviewer` runs on the diff; blockers are fixed; then the PR is opened with `prepare-pr`.
 6. CI red: `fixer` handles it, re-running only the failing job.
+7. Simple PR (tests, docs, translations, dependency bumps) with green CI and a clean review: the thread merges it. Anything else: Andrew merges.
 
 ## Skills (recipes in `.claude/skills`)
 `add-exchange-adapter`, `add-service-endpoint`, `add-feature-module`, `add-compose-screen`, `prepare-pr`.
