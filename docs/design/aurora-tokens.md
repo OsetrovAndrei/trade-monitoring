@@ -45,9 +45,9 @@ Sheets and dialogs sit on top of glass: sheet fill `rgba(16,20,30,.78)` (dialog 
 
 ## Spacing, radii, sizes
 - Spacing (dp): 2, 4, 6, 8, 12, 16, 20. Screen padding 12, chart grid gap 10.
-- Radii (dp): tag 6, control 10, segmented 12, input 14, card 18, panel 20, dialog 22, bottom bar 24, sheet top 28.
+- Radii (dp): tag 6, control 10, segmented 12, input 14, card 18, panel 20, dialog 22, bottom bar 24, sheet top 28, `round` 999 (pills and dots). Title letter spacing is -0.01 em.
 - Touch targets are at least 48 dp tall (rows 56 dp). The bottom navigation bar floats 16 dp above the edge and is 68 dp high.
 - Switch: track 46×28, knob 22 (small switch 40×24, knob 18).
 
 ## Out of scope here
-Icons, motion, light themes and the component list (`GlassCard`, bars, chips, sheets, rows). Stream 1.2 owns components and previews.
+Icons, motion, light themes and the component list (`GlassCard`, bars, chips, sheets, rows). Stream 1.2 owns components and previews, and the "Less effects" switch lives in the 2.4 settings screen on top of the 1.2 glass fallback.
