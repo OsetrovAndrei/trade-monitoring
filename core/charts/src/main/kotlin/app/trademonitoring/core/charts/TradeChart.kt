@@ -46,7 +46,7 @@ private const val MIN_VISIBLE_BARS = 8L
  * A price chart: candles, bars, line or area over [candles] (sorted by time, [intervalMs] apart), with optional
  * volume and news markers.
  *
- * [cacheHistory] (off by default: it overflowed the stack on the first tablet run, see the PR that turned it off) keeps the grid and every candle but the last in a layer that is redrawn only when the view, the scale or the
+ * [cacheHistory] keeps the grid and every candle but the last in a layer that is redrawn only when the view, the scale or the
  * history changes, so a live tick costs a few primitives. Candles and bars only; only the last candle may change in place.
  * [showAxes] false drops the grid, the axes and their labels, and the plot fills the whole chart (for small slots).
  *
@@ -67,7 +67,7 @@ fun TradeChart(
     markers: List<NewsMarker> = emptyList(),
     showVolume: Boolean = false,
     showAxes: Boolean = true,
-    cacheHistory: Boolean = false,
+    cacheHistory: Boolean = true,
     crosshair: ChartCrosshair? = null,
     onCrosshairChange: (ChartCrosshair?) -> Unit = {},
     onMarkerClick: (NewsMarker) -> Unit = {},
