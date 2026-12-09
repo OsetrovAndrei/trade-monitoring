@@ -33,7 +33,7 @@ Rule of thumb: Opus decides and checks, Sonnet builds, Haiku looks things up and
 Streams, the modules each one owns, dependencies, gates and the limit of 3 streams at once are in `docs/roadmap.md`. Threads run in parallel only when the modules they own do not overlap. `settings.gradle.kts`, `gradle/libs.versions.toml`, `api-contract` and `app` are conflict hot spots: wave 0 sets them up for the whole MVP, and after that a change there is its own small PR, merged before the work that depends on it.
 
 ## Hygiene
-- One concern per PR; CI must be green; no thread lives past its PR.
+- One concern per PR; CI must be green; a thread ends when its stream's last PR is merged.
 - Non-obvious facts go to project memory, not into chat history.
 - Do not run the full build repeatedly: target the module.
 - Recommended: set Sonnet as the default model for new threads and switch to Opus on demand.

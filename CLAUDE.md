@@ -22,7 +22,7 @@ docker compose up --build                      # full environment
 - When something fails, re-run only the failing module/test, not the whole build.
 
 ## Architecture (do not break)
-- Multi-module is mandatory: shared `core:*`, reusable `feature:*`, `api-contract`, `server:*`. New code goes into the right module, never into `app` just because it is handy.
+- Multi-module is mandatory: shared `core:*`, reusable `feature:*`, separable `market:*` (e.g. `market:moex`), `api-contract`, `server:*`. New code goes into the right module, never into `app` just because it is handy.
 - Client: MVVM/UDF, immutable `UiState`, one-way events, Navigation 3. A domain/use-case layer only where logic is reused. Not classic MVVM+Clean.
 - Shared pure-Kotlin modules (`core:model`, `core:common`, `core:domain`, `api-contract`): no `android.*`, no Ktor, no `server.*`. Konsist enforces it (`tools:architecture-tests`). The other `core:*` modules (design system, charts, data, database) are Android libraries; see the module map in `docs/roadmap.md`.
 - Server services talk only via `EventBus` events and `api-contract` HTTP; each owns its PostgreSQL schema; only `server:platform` touches NATS.
@@ -39,4 +39,4 @@ docker compose up --build                      # full environment
 - PR title and body in English; follow `.github/pull_request_template.md`.
 - Add or update tests with the code. Contract changes (`api-contract`) need a test in `WsProtocolTest` style.
 - Do not add dependencies without adding them to `gradle/libs.versions.toml`.
-- Keep threads short: finish the PR, write non-obvious facts to project memory, start a new thread for the next task.
+- Keep threads short: one stream per thread. The thread lives until its stream's last PR is merged (it waits for CI and merges simple PRs itself), writes non-obvious facts to project memory, and the next stream gets a new thread.
