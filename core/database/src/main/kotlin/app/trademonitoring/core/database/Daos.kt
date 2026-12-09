@@ -94,3 +94,30 @@ abstract class WatchlistDao {
         insertItems(items)
     }
 }
+
+@Dao
+abstract class CandleDao {
+    /** The newest [limit] candles, newest first. */
+    @Query("SELECT * FROM candles WHERE symbol = :symbol AND timeframe = :timeframe ORDER BY openTimeMs DESC LIMIT :limit")
+    abstract fun observeNewest(symbol: String, timeframe: String, limit: Int): Flow<List<CandleEntity>>
+
+    @Query("SELECT MIN(openTimeMs) FROM candles WHERE symbol = :symbol AND timeframe = :timeframe")
+    abstract suspend fun oldestOpenTime(symbol: String, timeframe: String): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsert(candles: List<CandleEntity>)
+
+    /** Keeps the newest [keep] candles of one series and deletes the rest. */
+    @Query(
+        "DELETE FROM candles WHERE symbol = :symbol AND timeframe = :timeframe AND openTimeMs < " +
+            "(SELECT MIN(openTimeMs) FROM (SELECT openTimeMs FROM candles WHERE symbol = :symbol AND timeframe = :timeframe " +
+            "ORDER BY openTimeMs DESC LIMIT :keep))",
+    )
+    abstract suspend fun prune(symbol: String, timeframe: String, keep: Int)
+
+    @Transaction
+    open suspend fun upsertAndPrune(candles: List<CandleEntity>, keep: Int) {
+        upsert(candles)
+        candles.map { it.symbol to it.timeframe }.distinct().forEach { (symbol, tf) -> prune(symbol, tf, keep) }
+    }
+}

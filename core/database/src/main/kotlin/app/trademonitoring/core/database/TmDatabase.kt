@@ -4,7 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 /**
- * The client database: workspaces, watchlists (this PR) and the candle cache (added with the REST client).
+ * The client database: workspaces, watchlists and the candle cache.
  * No schema export or migrations yet: nothing is released, so version 1 may still change.
  */
 @Database(
@@ -14,6 +14,7 @@ import androidx.room.RoomDatabase
         ActiveStateEntity::class,
         WatchlistEntity::class,
         WatchlistItemEntity::class,
+        CandleEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -21,4 +22,5 @@ import androidx.room.RoomDatabase
 abstract class TmDatabase : RoomDatabase() {
     abstract fun workspaceDao(): WorkspaceDao
     abstract fun watchlistDao(): WatchlistDao
+    abstract fun candleDao(): CandleDao
 }

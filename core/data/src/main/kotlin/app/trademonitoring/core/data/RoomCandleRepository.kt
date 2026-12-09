@@ -1,0 +1,68 @@
+package app.trademonitoring.core.data
+
+import app.trademonitoring.contract.Candle
+import app.trademonitoring.core.common.AppDispatchers
+import app.trademonitoring.core.common.Result
+import app.trademonitoring.core.common.map
+import app.trademonitoring.core.database.CandleDao
+import app.trademonitoring.core.database.CandleEntity
+import app.trademonitoring.core.model.Symbol
+import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.network.MarketApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+class RoomCandleRepository(
+    private val dao: CandleDao,
+    private val api: MarketApi,
+    private val dispatchers: AppDispatchers,
+    private val maxCached: Int = CandleRepository.MAX_CACHED,
+) : CandleRepository {
+
+    override fun observe(symbol: Symbol, timeframe: Timeframe, limit: Int): Flow<List<Candle>> =
+        dao.observeNewest(symbol.value, timeframe.code, limit)
+            .map { rows -> rows.asReversed().mapNotNull { it.toContract() } }
+            .distinctUntilChanged()
+            .flowOn(dispatchers.io)
+
+    override suspend fun refresh(symbol: Symbol, timeframe: Timeframe): Result<Unit> =
+        withContext(dispatchers.io) {
+            api.candles(symbol, timeframe).map { store(it.candles) }
+        }
+
+    override suspend fun loadOlder(symbol: Symbol, timeframe: Timeframe): Result<Boolean> =
+        withContext(dispatchers.io) {
+            val before = dao.oldestOpenTime(symbol.value, timeframe.code)
+            api.candles(symbol, timeframe, beforeMs = before).map { page ->
+                store(page.candles)
+                page.nextBeforeMs != null
+            }
+        }
+
+    override suspend fun applyLive(candle: Candle) = withContext(dispatchers.io) { store(listOf(candle)) }
+
+    private suspend fun store(candles: List<Candle>) {
+        if (candles.isNotEmpty()) dao.upsertAndPrune(candles.map { it.toEntity() }, maxCached)
+    }
+}
+
+private fun Candle.toEntity() = CandleEntity(
+    symbol = symbol.value,
+    timeframe = timeframe.code,
+    openTimeMs = openTimeMs,
+    open = open,
+    high = high,
+    low = low,
+    close = close,
+    volume = volume,
+    closed = closed,
+)
+
+private fun CandleEntity.toContract(): Candle? {
+    val parsed = Symbol.parseOrNull(symbol) ?: return null
+    val tf = Timeframe.fromCode(timeframe) ?: return null
+    return Candle(parsed, tf, openTimeMs, open, high, low, close, volume, closed)
+}

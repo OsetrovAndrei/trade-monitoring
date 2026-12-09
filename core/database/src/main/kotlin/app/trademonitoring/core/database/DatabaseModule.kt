@@ -22,4 +22,7 @@ object DatabaseModule {
 
     @Provides
     fun watchlistDao(db: TmDatabase): WatchlistDao = db.watchlistDao()
+
+    @Provides
+    fun candleDao(db: TmDatabase): CandleDao = db.candleDao()
 }

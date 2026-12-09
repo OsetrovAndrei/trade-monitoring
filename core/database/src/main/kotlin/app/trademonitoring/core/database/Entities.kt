@@ -89,3 +89,17 @@ data class WatchlistWithItems(
     @Embedded val watchlist: WatchlistEntity,
     @Relation(parentColumn = "id", entityColumn = "watchlistId") val items: List<WatchlistItemEntity>,
 )
+
+/** A cached candle. The key is one candle of one symbol and timeframe, so re-fetching a page just overwrites. */
+@Entity(tableName = "candles", primaryKeys = ["symbol", "timeframe", "openTimeMs"])
+data class CandleEntity(
+    val symbol: String,
+    val timeframe: String,
+    val openTimeMs: Long,
+    val open: Double,
+    val high: Double,
+    val low: Double,
+    val close: Double,
+    val volume: Double,
+    val closed: Boolean,
+)
