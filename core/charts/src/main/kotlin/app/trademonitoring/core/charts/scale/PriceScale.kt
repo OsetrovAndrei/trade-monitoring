@@ -12,16 +12,22 @@ data class PriceRange(val min: Double, val max: Double) {
 
     companion object {
         /**
-         * Fits the visible [candles] (all of the series when [candles] is a slice): wicks for candles and bars,
+         * Fits the candles at [indices] (all of them by default): wicks for candles and bars,
          * closes for line and area. [padding] is added above and below as a fraction of the span.
          * A flat series gets a window around its price, so the scale is never empty. Returns null for no candles.
          */
-        fun fit(candles: List<ChartCandle>, type: ChartType, padding: Double = 0.08): PriceRange? {
-            if (candles.isEmpty()) return null
+        fun fit(
+            candles: List<ChartCandle>,
+            type: ChartType,
+            padding: Double = 0.08,
+            indices: IntRange = candles.indices,
+        ): PriceRange? {
+            if (indices.isEmpty()) return null
             var lo = Double.POSITIVE_INFINITY
             var hi = Double.NEGATIVE_INFINITY
             val wicks = type == ChartType.Candles || type == ChartType.Bars
-            for (c in candles) {
+            for (i in indices) {
+                val c = candles[i]
                 lo = minOf(lo, if (wicks) c.low else c.close)
                 hi = maxOf(hi, if (wicks) c.high else c.close)
             }

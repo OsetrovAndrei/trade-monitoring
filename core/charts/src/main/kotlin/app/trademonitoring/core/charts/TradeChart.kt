@@ -75,7 +75,7 @@ fun TradeChart(
 
     val range = state.range ?: candles.defaultRange(intervalMs)
     val priceRange = range?.let { r ->
-        PriceRange.fit(candles.slice(candles.visibleIndices(r, intervalMs)), type)
+        PriceRange.fit(candles, type, indices = candles.visibleIndices(r, intervalMs))
     }
 
     // The gesture handlers outlive a composition, so they read the latest values through these.

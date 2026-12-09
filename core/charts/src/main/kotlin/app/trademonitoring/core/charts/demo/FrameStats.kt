@@ -17,11 +17,11 @@ import app.trademonitoring.core.charts.R
 private const val WINDOW = 120 // frames
 private const val REPORT_EVERY_MS = 500L
 
-/** Frame time (average, 95th percentile, worst of the last [WINDOW] frames) and the used Java + native heap, refreshed twice a second. */
+/** Frame time (average, 95th percentile, worst of the last [WINDOW] frames) and the used Java + native heap, refreshed twice a second. A new [resetKey] starts the window over. */
 @Composable
-internal fun FrameStats(modifier: Modifier = Modifier) {
+internal fun FrameStats(resetKey: Any, modifier: Modifier = Modifier) {
     var stats by remember { mutableStateOf(Stats(0.0, 0.0, 0.0, 0)) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(resetKey) {
         val times = DoubleArray(WINDOW)
         var count = 0
         var last = 0L
