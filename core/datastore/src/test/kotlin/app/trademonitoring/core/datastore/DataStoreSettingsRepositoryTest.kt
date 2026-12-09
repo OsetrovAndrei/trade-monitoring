@@ -30,14 +30,14 @@ class DataStoreSettingsRepositoryTest {
         DataStoreSettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file })
 
     @Test
-    fun `a fresh store reads the defaults with russian content off`() = runBlocking {
+    fun `a fresh store reads the defaults with russian content off`() = runBlocking<Unit> {
         val settings = repo().settings.first()
         assertEquals(AppSettings(), settings)
         assertFalse(settings.showRussianContent)
     }
 
     @Test
-    fun `values are saved and read back`() = runBlocking {
+    fun `values are saved and read back`() = runBlocking<Unit> {
         val repo = repo()
         repo.setThemeId("focus")
         repo.setShowRussianContent(true)
@@ -51,7 +51,7 @@ class DataStoreSettingsRepositoryTest {
     }
 
     @Test
-    fun `an invalid server address is refused and the old one is kept`() = runBlocking {
+    fun `an invalid server address is refused and the old one is kept`() = runBlocking<Unit> {
         val repo = repo()
         assertFalse(repo.setServerUrl("ftp://nope"))
         assertEquals(AppSettings.DEFAULT_SERVER_URL, repo.settings.first().serverUrl)
