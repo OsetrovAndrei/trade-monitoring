@@ -17,7 +17,7 @@ The owner (Andrew) writes in Russian: chat replies and user-facing docs are in R
 ./gradlew :app:assembleDebug                   # Android (needs Google Maven + SDK)
 docker compose up --build                      # full environment
 ```
-- Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). To build the server in the cloud, comment out the AGP alias in the root `build.gradle.kts` and mark it `git update-index --skip-worktree` so it is never committed. Stream 0.1 removes the need for this and then drops this note; never use the trick while working on 0.1, which edits that file.
+- Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). To build the server in the cloud, comment out the AGP alias in the root `build.gradle.kts` and mark it `git update-index --skip-worktree` so it is never committed. Stream 0.1 removes the need for this and then drops this note; never use the trick while working on 0.1, which edits that file. Before rebasing onto 0.1, undo it: `git update-index --no-skip-worktree build.gradle.kts && git checkout -- build.gradle.kts`.
 - Andrew's Windows PC has JDK 27 only: pass `-Ptm.jdk=27` (the `tm.kotlin-jvm` toolchain defaults to 21). In PowerShell, quote Gradle args: `"-Ptm.skipAndroid=true"`.
 - When something fails, re-run only the failing module/test, not the whole build.
 
