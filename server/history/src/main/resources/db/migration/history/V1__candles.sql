@@ -14,4 +14,5 @@ CREATE TABLE candles (
     PRIMARY KEY (symbol, timeframe, open_time)
 );
 
-SELECT create_hypertable('candles', 'open_time', chunk_time_interval => INTERVAL '30 days');
+-- The TimescaleDB functions live in public, while the migration runs with the service schema as search_path.
+SELECT public.create_hypertable('candles', 'open_time', chunk_time_interval => INTERVAL '30 days');
