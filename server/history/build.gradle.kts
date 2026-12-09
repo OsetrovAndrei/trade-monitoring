@@ -7,6 +7,8 @@ plugins {
 dependencies {
     api(project(":api-contract"))
     implementation(project(":server:platform"))
+    implementation(libs.logback.classic)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(testFixtures(project(":server:platform")))
 }
