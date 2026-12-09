@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="charts_demo_title">Charts: 9 live charts</string>
+    <string name="charts_demo_type_candles">Candles</string>
+    <string name="charts_demo_type_bars">Bars</string>
+    <string name="charts_demo_type_line">Line</string>
+    <string name="charts_demo_type_area">Area</string>
+    <string name="charts_demo_volume">Volume</string>
+    <string name="charts_demo_frame_stats">Frame: avg %1$.1f, p95 %2$.1f, max %3$.1f ms · memory %4$d MB</string>
+    <string name="charts_demo_vico_title">Charts: 9 charts on Vico (spike)</string>
+</resources>
