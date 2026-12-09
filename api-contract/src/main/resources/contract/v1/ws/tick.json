@@ -1,0 +1,9 @@
+{
+  "type": "tick",
+  "tick": {
+    "symbol": "BINANCE:BTCUSDT",
+    "price": 64250.5,
+    "size": 0.012,
+    "timeMs": 1700000000000
+  }
+}

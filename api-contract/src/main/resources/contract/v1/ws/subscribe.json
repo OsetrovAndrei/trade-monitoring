@@ -1,0 +1,11 @@
+{
+  "type": "subscribe",
+  "symbols": [
+    "BINANCE:BTCUSDT",
+    "BYBIT:AAPLXUSDT"
+  ],
+  "timeframes": [
+    "1m",
+    "1h"
+  ]
+}

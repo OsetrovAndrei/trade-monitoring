@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "symbol": "BINANCE:BTCUSDT",
+      "name": "Bitcoin / Tether",
+      "type": "crypto",
+      "baseAsset": "BTC",
+      "quoteAsset": "USDT",
+      "origin": "GLOBAL",
+      "underlying": null
+    },
+    {
+      "symbol": "BYBIT:AAPLXUSDT",
+      "name": "Apple xStock / Tether",
+      "type": "tokenized_stock",
+      "baseAsset": "AAPLX",
+      "quoteAsset": "USDT",
+      "origin": "US",
+      "underlying": "FINNHUB:AAPL"
+    }
+  ]
+}
