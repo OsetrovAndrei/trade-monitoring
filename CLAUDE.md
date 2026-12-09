@@ -7,6 +7,7 @@ The owner (Andrew) writes in Russian: chat replies and user-facing docs are in R
 ## Read first
 - `README.md`: module map and the four architectural rules.
 - `docs/agents.md`: who does what (agents, models, skills, parallel work). Check it before splitting work.
+- `docs/roadmap.md`: MVP waves and streams. Find your stream's row first: the modules you own, what you depend on and when you are done.
 - Exchange/environment quirks: project memory note `server-market-exchanges`.
 
 ## Commands
@@ -16,14 +17,14 @@ The owner (Andrew) writes in Russian: chat replies and user-facing docs are in R
 ./gradlew :app:assembleDebug                   # Android (needs Google Maven + SDK)
 docker compose up --build                      # full environment
 ```
-- Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). To build the server in the cloud, comment out the AGP alias in the root `build.gradle.kts` and mark it `git update-index --skip-worktree` so it is never committed.
-- Andrew's Windows PC has JDK 27 only; check the build-logic toolchain setting before building there. In PowerShell quote Gradle args in PowerShell: `"-Ptm.skipAndroid=true"`.
+- Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). To build the server in the cloud, comment out the AGP alias in the root `build.gradle.kts` and mark it `git update-index --skip-worktree` so it is never committed. Stream 0.1 removes the need for this and then drops this note; never use the trick while working on 0.1, which edits that file. Before rebasing onto 0.1, undo it: `git update-index --no-skip-worktree build.gradle.kts && git checkout -- build.gradle.kts`.
+- Andrew's Windows PC has JDK 27 only: pass `-Ptm.jdk=27` (the `tm.kotlin-jvm` toolchain defaults to 21). In PowerShell, quote Gradle args: `"-Ptm.skipAndroid=true"`.
 - When something fails, re-run only the failing module/test, not the whole build.
 
 ## Architecture (do not break)
-- Multi-module is mandatory: shared `core:*`, reusable `feature:*`, `api-contract`, `server:*`. New code goes into the right module, never into `app` just because it is handy.
+- Multi-module is mandatory: shared `core:*`, reusable `feature:*`, separable `market:*` (e.g. `market:moex`), `api-contract`, `server:*`. New code goes into the right module, never into `app` just because it is handy.
 - Client: MVVM/UDF, immutable `UiState`, one-way events, Navigation 3. A domain/use-case layer only where logic is reused. Not classic MVVM+Clean.
-- Shared modules (`core:*`, `api-contract`) are pure Kotlin: no `android.*`, no Ktor, no `server.*`. Konsist enforces it (`tools:architecture-tests`).
+- Shared pure-Kotlin modules (`core:model`, `core:common`, `core:domain`, `api-contract`): no `android.*`, no Ktor, no `server.*`. Konsist enforces it (`tools:architecture-tests`). The other `core:*` modules (design system, charts, data, database) are Android libraries; see the module map in `docs/roadmap.md`.
 - Server services talk only via `EventBus` events and `api-contract` HTTP; each owns its PostgreSQL schema; only `server:platform` touches NATS.
 - Client stays thin: logic lives on the server, the contract is the OpenAPI/WS in `api-contract`.
 - Everything Russia-related (MOEX, RUB pairs, RU media, RU issuers' news) is tagged `ContentOrigin.RU`, hidden by default, filtered server-side, and lives in separable modules.
@@ -33,8 +34,9 @@ docker compose up --build                      # full environment
 
 ## Workflow
 - Small PRs, one concern each, CI green before asking for review. Plan first for anything touching more than ~3 files or a module boundary.
+- Merging (Andrew, 2026-12-08): a simple PR (tests, docs, translations, dependency bumps) is merged by its own thread once CI is green and `reviewer` found nothing blocking. Anything else waits for Andrew.
 - Commits: author `Andrew Osetrov <AndruxaOsetrov@gmail.com>` (set via local git config), Claude as `Co-Authored-By` trailer.
 - PR title and body in English; follow `.github/pull_request_template.md`.
 - Add or update tests with the code. Contract changes (`api-contract`) need a test in `WsProtocolTest` style.
 - Do not add dependencies without adding them to `gradle/libs.versions.toml`.
-- Keep threads short: finish the PR, write non-obvious facts to project memory, start a new thread for the next task.
+- Keep threads short: one stream per thread. The thread lives until its stream's last PR is merged (it waits for CI and merges simple PRs itself), writes non-obvious facts to project memory, and the next stream gets a new thread.
