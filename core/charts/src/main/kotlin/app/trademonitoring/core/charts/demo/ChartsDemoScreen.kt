@@ -13,6 +13,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import app.trademonitoring.core.charts.ChartColors
 import app.trademonitoring.core.charts.ChartFormatters
 import app.trademonitoring.core.charts.R
 import app.trademonitoring.core.charts.TradeChart
+import app.trademonitoring.core.charts.scale.ChartCandle
 import app.trademonitoring.core.charts.scale.ChartCrosshair
 import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.charts.scale.NewsMarker
@@ -82,22 +84,21 @@ fun ChartsDemoScreen() {
                 label = { Text(stringResource(R.string.charts_demo_ticks)) },
             )
         }
-        FrameStats(Modifier.padding(vertical = 4.dp))
+        // Every switch restarts the meter, so a reading belongs to one setting.
+        FrameStats(resetKey = listOf(type, showVolume, showAxes, ticking), modifier = Modifier.padding(vertical = 4.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (row in 0 until 3) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (col in 0 until 3) {
                         val i = row * 3 + col
                         Box(Modifier.weight(1f).fillMaxSize()) {
-                            TradeChart(
-                                candles = series[i].value,
-                                intervalMs = DEMO_INTERVAL_MS,
+                            DemoChart(
+                                series = series[i],
                                 colors = colors,
-                                formatters = ChartFormatters.Default,
                                 type = type,
                                 markers = markers[i],
                                 showVolume = showVolume,
-                showAxes = showAxes,
+                                showAxes = showAxes,
                                 crosshair = crosshair,
                                 onCrosshairChange = { crosshair = it },
                             )
@@ -117,4 +118,30 @@ fun ChartsDemoScreen() {
 @Composable
 private fun TypeChip(chart: ChartType, label: Int, selected: ChartType, onSelect: (ChartType) -> Unit) {
     FilterChip(selected = chart == selected, onClick = { onSelect(chart) }, label = { Text(stringResource(label)) })
+}
+
+/** Reads the live series here, so a tick recomposes this chart only and not the whole screen. */
+@Composable
+private fun DemoChart(
+    series: State<List<ChartCandle>>,
+    colors: ChartColors,
+    type: ChartType,
+    markers: List<NewsMarker>,
+    showVolume: Boolean,
+    showAxes: Boolean,
+    crosshair: ChartCrosshair?,
+    onCrosshairChange: (ChartCrosshair?) -> Unit,
+) {
+    TradeChart(
+        candles = series.value,
+        intervalMs = DEMO_INTERVAL_MS,
+        colors = colors,
+        formatters = ChartFormatters.Default,
+        type = type,
+        markers = markers,
+        showVolume = showVolume,
+        showAxes = showAxes,
+        crosshair = crosshair,
+        onCrosshairChange = onCrosshairChange,
+    )
 }

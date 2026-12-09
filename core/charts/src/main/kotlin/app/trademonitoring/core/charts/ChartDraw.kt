@@ -1,7 +1,7 @@
 package app.trademonitoring.core.charts
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -35,10 +35,6 @@ internal const val VOLUME_SHARE = 0.2f
 
 /** Reusable paths, so drawing a frame allocates nothing. */
 internal class ChartPaths {
-    val up = Path()
-    val down = Path()
-    val wickUp = Path()
-    val wickDown = Path()
     val line = Path()
     val fill = Path()
 }
@@ -69,10 +65,10 @@ internal fun DrawScope.drawChart(frame: ChartFrame, paths: ChartPaths, text: Tex
     val c = frame.colors
     if (frame.showAxes) drawGridAndLabels(frame, text, labelStyle)
     clipRect(0f, 0f, frame.plotWidth, frame.plotHeight) {
-        if (frame.showVolume) drawVolume(frame, paths)
+        if (frame.showVolume) drawVolume(frame)
         when (frame.type) {
-            ChartType.Candles -> drawCandles(frame, paths)
-            ChartType.Bars -> drawBars(frame, paths)
+            ChartType.Candles -> drawCandles(frame)
+            ChartType.Bars -> drawBars(frame)
             ChartType.Line -> drawLine(frame, paths, fill = false)
             ChartType.Area -> drawLine(frame, paths, fill = true)
         }
@@ -105,49 +101,38 @@ private fun DrawScope.drawGridAndLabels(frame: ChartFrame, text: TextMeasurer, s
 
 private fun visible(frame: ChartFrame) = frame.candles.visibleIndices(frame.range, frame.intervalMs)
 
-private fun DrawScope.drawCandles(frame: ChartFrame, paths: ChartPaths) {
-    paths.up.rewind(); paths.down.rewind(); paths.wickUp.rewind(); paths.wickDown.rewind()
+// Candles, bars and volume are drawn as rects and lines, not as one Path per color: the GPU renderer batches these
+// primitives, but a Path that changes every frame is rasterized again on the CPU each time (see 1.1 perf notes).
+
+private fun DrawScope.drawCandles(frame: ChartFrame) {
     val half = maxOf(0.5f, frame.timeScale.widthOf(frame.intervalMs) * 0.35f)
+    val wickHalf = 0.5.dp.toPx()
     for (i in visible(frame)) {
         val k = frame.candles[i]
         val x = frame.timeScale.xOf(k.timeMs)
         val yOpen = frame.priceScale.yOf(k.open)
         val yClose = frame.priceScale.yOf(k.close)
-        val rising = k.close >= k.open
-        val body = if (rising) paths.up else paths.down
-        val wick = if (rising) paths.wickUp else paths.wickDown
+        val color = if (k.close >= k.open) frame.colors.up else frame.colors.down
+        val yHigh = frame.priceScale.yOf(k.high)
+        drawRect(color, Offset(x - wickHalf, yHigh), Size(wickHalf * 2, frame.priceScale.yOf(k.low) - yHigh))
         val top = minOf(yOpen, yClose)
-        val bottom = maxOf(yOpen, yClose, top + 1f) // a flat candle keeps a 1px body
-        body.addRect(Rect(x - half, top, x + half, bottom))
-        wick.moveTo(x, frame.priceScale.yOf(k.high))
-        wick.lineTo(x, frame.priceScale.yOf(k.low))
+        drawRect(color, Offset(x - half, top), Size(half * 2, maxOf(yOpen, yClose) - top + 1f)) // a flat candle keeps a 1px body
     }
-    val wickStroke = Stroke(width = 1.dp.toPx())
-    drawPath(paths.wickUp, frame.colors.up, style = wickStroke)
-    drawPath(paths.wickDown, frame.colors.down, style = wickStroke)
-    drawPath(paths.up, frame.colors.up, style = Fill)
-    drawPath(paths.down, frame.colors.down, style = Fill)
 }
 
-private fun DrawScope.drawBars(frame: ChartFrame, paths: ChartPaths) {
-    paths.wickUp.rewind(); paths.wickDown.rewind()
+private fun DrawScope.drawBars(frame: ChartFrame) {
     val tick = maxOf(1f, frame.timeScale.widthOf(frame.intervalMs) * 0.35f)
+    val width = 1.5.dp.toPx()
     for (i in visible(frame)) {
         val k = frame.candles[i]
         val x = frame.timeScale.xOf(k.timeMs)
-        val path = if (k.close >= k.open) paths.wickUp else paths.wickDown
+        val color = if (k.close >= k.open) frame.colors.up else frame.colors.down
         val yOpen = frame.priceScale.yOf(k.open)
         val yClose = frame.priceScale.yOf(k.close)
-        path.moveTo(x, frame.priceScale.yOf(k.high))
-        path.lineTo(x, frame.priceScale.yOf(k.low))
-        path.moveTo(x - tick, yOpen)
-        path.lineTo(x, yOpen)
-        path.moveTo(x, yClose)
-        path.lineTo(x + tick, yClose)
+        drawLine(color, Offset(x, frame.priceScale.yOf(k.high)), Offset(x, frame.priceScale.yOf(k.low)), width)
+        drawLine(color, Offset(x - tick, yOpen), Offset(x, yOpen), width)
+        drawLine(color, Offset(x, yClose), Offset(x + tick, yClose), width)
     }
-    val stroke = Stroke(width = 1.5.dp.toPx())
-    drawPath(paths.wickUp, frame.colors.up, style = stroke)
-    drawPath(paths.wickDown, frame.colors.down, style = stroke)
 }
 
 private fun DrawScope.drawLine(frame: ChartFrame, paths: ChartPaths, fill: Boolean) {
@@ -180,22 +165,21 @@ private fun DrawScope.drawLine(frame: ChartFrame, paths: ChartPaths, fill: Boole
     )
 }
 
-private fun DrawScope.drawVolume(frame: ChartFrame, paths: ChartPaths) {
+private fun DrawScope.drawVolume(frame: ChartFrame) {
     val indices = visible(frame)
     if (indices.isEmpty()) return
     val maxVolume = indices.maxOf { frame.candles[it].volume }
     if (maxVolume <= 0.0) return
-    paths.up.rewind(); paths.down.rewind()
     val half = maxOf(0.5f, frame.timeScale.widthOf(frame.intervalMs) * 0.35f)
     val volumeHeight = frame.plotHeight * VOLUME_SHARE
+    val up = frame.colors.up.copy(alpha = frame.colors.volumeAlpha)
+    val down = frame.colors.down.copy(alpha = frame.colors.volumeAlpha)
     for (i in indices) {
         val k = frame.candles[i]
         val x = frame.timeScale.xOf(k.timeMs)
         val h = (k.volume / maxVolume).toFloat() * volumeHeight
-        (if (k.close >= k.open) paths.up else paths.down).addRect(Rect(x - half, frame.plotHeight - h, x + half, frame.plotHeight))
+        drawRect(if (k.close >= k.open) up else down, Offset(x - half, frame.plotHeight - h), Size(half * 2, h))
     }
-    drawPath(paths.up, frame.colors.up.copy(alpha = frame.colors.volumeAlpha), style = Fill)
-    drawPath(paths.down, frame.colors.down.copy(alpha = frame.colors.volumeAlpha), style = Fill)
 }
 
 /** News markers sit on the bottom edge of the plot, as small circles. */
@@ -237,7 +221,7 @@ private fun DrawScope.drawLabel(label: TextLayoutResult, x: Float, y: Float, c: 
     drawRect(
         c.crosshairLabelBackground,
         topLeft = Offset(left, y),
-        size = androidx.compose.ui.geometry.Size(label.size.width + 2 * pad, label.size.height + 2 * pad),
+        size = Size(label.size.width + 2 * pad, label.size.height + 2 * pad),
     )
     drawText(label, color = Color.Unspecified, topLeft = Offset(left + pad, y + pad))
 }

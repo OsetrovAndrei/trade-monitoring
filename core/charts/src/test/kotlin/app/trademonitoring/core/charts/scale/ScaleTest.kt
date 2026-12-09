@@ -87,6 +87,15 @@ class PriceScaleTest {
     }
 
     @Test
+    fun `fit looks only at the given indices`() {
+        val candles = listOf(candle(0, low = 1.0, high = 100.0), candle(1, low = 10.0, high = 20.0), candle(2, low = 5.0, high = 500.0))
+        val range = assertNotNull(PriceRange.fit(candles, ChartType.Candles, padding = 0.0, indices = 1..1))
+        assertEquals(10.0, range.min, 1e-9)
+        assertEquals(20.0, range.max, 1e-9)
+        assertNull(PriceRange.fit(candles, ChartType.Candles, indices = IntRange.EMPTY))
+    }
+
+    @Test
     fun `no candles means no range`() {
         assertNull(PriceRange.fit(emptyList(), ChartType.Candles))
     }
