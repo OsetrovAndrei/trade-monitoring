@@ -1,0 +1,22 @@
+# Dev reverse proxy (docker compose). The app talks to one base URL, http://<host>:8080.
+# Each service owns a path prefix (see ApiPaths in api-contract); the prefix is stripped,
+# so services keep serving their routes at the root (/health, /ws/v1/market, ...).
+{
+	admin off
+}
+
+:8080 {
+	handle_path /market/* {
+		reverse_proxy market:8081
+	}
+	handle_path /core/* {
+		reverse_proxy core-api:8082
+	}
+	handle_path /assistant/* {
+		reverse_proxy assistant:8083
+	}
+	handle_path /workers/* {
+		reverse_proxy workers:8084
+	}
+	respond "not found" 404
+}

@@ -21,10 +21,12 @@ services:
     environment:
       <<: *env
       PORT: "8081"
-      # Exchanges and tickers; empty = MarketConfig defaults. EXCHANGES="" turns all exchanges off.
-      EXCHANGES: ${EXCHANGES:-binance,bybit}
-      BINANCE_SYMBOLS: ${BINANCE_SYMBOLS:-}
-      BYBIT_SYMBOLS: ${BYBIT_SYMBOLS:-}
+      # EXCHANGES unset = binance,bybit; EXCHANGES="" turns all exchanges off.
+      EXCHANGES: ${EXCHANGES-binance,bybit}
+      # Tickers: a key without a value is passed through only when set on the host, so unset
+      # means MarketConfig's default tickers (an empty string would mean no tickers at all).
+      BINANCE_SYMBOLS:
+      BYBIT_SYMBOLS:
 
   core-api:
     <<: *service
@@ -43,6 +45,14 @@ services:
     build: { context: ., dockerfile: deploy/Dockerfile, args: { SERVICE: workers } }
     ports: ["8084:8084"]
     environment: { <<: *env, PORT: "8084" }
+
+  # Dev reverse proxy: one address for the app. Routes by the path prefixes in api-contract (ApiPaths).
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    volumes: [./deploy/Caddyfile:/etc/caddy/Caddyfile:ro]
+    depends_on: [market, core-api, assistant, workers]
 
   nats:
     image: nats:2.12-alpine
