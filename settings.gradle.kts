@@ -18,6 +18,8 @@ val excludeRu = providers.gradleProperty("tm.excludeRu").map { it.toBoolean() }.
 // AGP, Hilt and KSP must be on the root plugin classpath, otherwise Kotlin cannot see AGP classes
 // (NoClassDefFound com/android/build/gradle/api/BaseVariant). Those plugins are declared in the
 // default root script; a server-only build uses a root script without them.
+if (!skipAndroid) settings.pluginManagement.includeBuild("build-logic-android")
+
 rootProject.buildFileName = if (skipAndroid) "build.server.gradle.kts" else "build.gradle.kts"
 
 dependencyResolutionManagement {

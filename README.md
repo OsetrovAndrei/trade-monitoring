@@ -32,7 +32,8 @@ An app with charts for crypto and tokenized stocks (later US stocks and, optiona
 | `server:exchange:*` | `core` (adapter API), `binance`, `bybit`, `replay` (test adapter), `finnhub`, `kraken`, `moex` (RU, dropped by `-Ptm.excludeRu=true`); hosted by `service-market` |
 | `tools:architecture-tests` | Konsist boundary tests: services don't import each other, only the platform knows about NATS, pure shared modules stay free of Android and Ktor, adapters and hosted modules are isolated, features never import each other |
 | `app` | Android app shell (minSdk 28, Android 9): Hilt, Navigation 3, per-app languages (ru, en, uk), debug menu. Depends on every Android module it ships |
-| `build-logic` | Gradle convention plugins `tm.kotlin-jvm`, `tm.ktor-service` and the Android ones (`tm.android-application`, `tm.android-library`, `tm.android-feature`, `tm.android-hilt`) |
+| `build-logic` | Gradle convention plugins `tm.kotlin-jvm` and `tm.ktor-service` |
+| `build-logic-android` | Android convention plugins `tm.android-application`, `tm.android-library`, `tm.android-feature`, `tm.android-hilt`; included only when Android is built |
 
 ## Running
 
