@@ -6,6 +6,7 @@ import app.trademonitoring.contract.ServerMessage
 import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.server.exchange.ExchangeAdapter
+import app.trademonitoring.server.exchange.ExchangeFeed
 import app.trademonitoring.server.exchange.StreamStatusRegistry
 import app.trademonitoring.server.platform.InMemoryEventBus
 import app.trademonitoring.server.platform.ServiceConfig

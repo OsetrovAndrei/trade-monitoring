@@ -1,43 +1,25 @@
 package app.trademonitoring.server.market
 
+import app.trademonitoring.server.exchange.parseTickers
+
 /**
- * Which exchanges and symbols the market service listens to. Set by environment variables:
- *
- * - `EXCHANGES` — comma-separated exchanges (`binance,bybit`); an empty string turns all off;
- * - `BINANCE_SYMBOLS`, `BYBIT_SYMBOLS` — comma-separated tickers in exchange format (`BTCUSDT`);
- * - `BINANCE_WS_URL`, `BYBIT_WS_URL` — stream URLs, when another endpoint or the testnet is needed.
- *
- * Tokenized stocks on Bybit (xStocks such as `AAPLXUSDT`) are ordinary spot pairs:
- * to listen to them, add the tickers to `BYBIT_SYMBOLS`.
+ * Which exchanges the market service runs. Set by the `EXCHANGES` environment variable: comma-separated names
+ * (`binance,bybit`); not set means the exchanges that are on by default; an empty string turns all off;
+ * an unknown name fails at startup. Everything else an exchange needs (`BINANCE_SYMBOLS`, `BYBIT_WS_URL`, ...)
+ * is read by its own module from [env], so a new exchange adds no settings here.
  */
 data class MarketConfig(
-    val exchanges: Set<String>,
-    val binanceSymbols: List<String>,
-    val bybitSymbols: List<String>,
-    val binanceUrl: String?,
-    val bybitUrl: String?,
+    /** Lower-case exchange names; null when `EXCHANGES` is not set. */
+    val exchanges: Set<String>?,
+    val env: Map<String, String> = emptyMap(),
 ) {
     companion object {
-        val DEFAULT_BINANCE = listOf(
-            "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT",
-            "DOGEUSDT", "ADAUSDT", "TONUSDT", "AVAXUSDT", "LINKUSDT",
-        )
-        val DEFAULT_BYBIT = listOf("BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT")
-
         /** No external exchanges: for tests and offline local runs. */
-        val NONE = MarketConfig(emptySet(), emptyList(), emptyList(), null, null)
+        val NONE = MarketConfig(emptySet())
 
         fun fromEnv(env: Map<String, String> = System.getenv()) = MarketConfig(
-            exchanges = env["EXCHANGES"]?.let { csv(it.lowercase()).toSet() } ?: setOf(BINANCE, BYBIT),
-            binanceSymbols = env["BINANCE_SYMBOLS"]?.let { csv(it.uppercase()) } ?: DEFAULT_BINANCE,
-            bybitSymbols = env["BYBIT_SYMBOLS"]?.let { csv(it.uppercase()) } ?: DEFAULT_BYBIT,
-            binanceUrl = env["BINANCE_WS_URL"]?.takeIf { it.isNotBlank() },
-            bybitUrl = env["BYBIT_WS_URL"]?.takeIf { it.isNotBlank() },
+            exchanges = env["EXCHANGES"]?.let { parseTickers(it).map(String::lowercase).toSet() },
+            env = env,
         )
-
-        const val BINANCE = "binance"
-        const val BYBIT = "bybit"
-
-        private fun csv(raw: String) = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
     }
 }

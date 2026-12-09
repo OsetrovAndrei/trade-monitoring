@@ -7,6 +7,7 @@ plugins {
 dependencies {
     api(project(":api-contract"))
     implementation(project(":server:platform"))
+    api(project(":server:exchange:core")) // InstrumentSource and its loader
 
     testImplementation(libs.kotlinx.coroutines.test)
 }
