@@ -1,0 +1,2 @@
+app.trademonitoring.server.instruments.BinanceInstrumentSourceProvider
+app.trademonitoring.server.instruments.BybitInstrumentSourceProvider
