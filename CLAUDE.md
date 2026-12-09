@@ -1,0 +1,40 @@
+# TradeMonitoring: rules for Claude
+
+Personal app (maybe a store release later): charts for crypto and tokenized stocks + a financial news feed.
+Native Android (Kotlin, Jetpack Compose, minSdk 28) and a Ktor server. iOS comes later as a separate Swift port.
+The owner (Andrew) writes in Russian: chat replies and user-facing docs are in Russian. Code, comments, commits, PR titles and descriptions are in English.
+
+## Read first
+- `README.md`: module map and the four architectural rules.
+- `docs/agents.md`: who does what (agents, models, skills, parallel work). Check it before splitting work.
+- Exchange/environment quirks: project memory note `server-market-exchanges`.
+
+## Commands
+```bash
+./gradlew -Ptm.skipAndroid=true build          # server + shared modules + Konsist tests (no Android SDK)
+./gradlew -Ptm.skipAndroid=true :server:service-market:test   # one module, prefer this while iterating
+./gradlew :app:assembleDebug                   # Android (needs Google Maven + SDK)
+docker compose up --build                      # full environment
+```
+- Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). To build the server in the cloud, comment out the AGP alias in the root `build.gradle.kts` and mark it `git update-index --skip-worktree` so it is never committed.
+- Andrew's Windows PC has JDK 27 only; check the build-logic toolchain setting before building there. In PowerShell quote Gradle args in PowerShell: `"-Ptm.skipAndroid=true"`.
+- When something fails, re-run only the failing module/test, not the whole build.
+
+## Architecture (do not break)
+- Multi-module is mandatory: shared `core:*`, reusable `feature:*`, `api-contract`, `server:*`. New code goes into the right module, never into `app` just because it is handy.
+- Client: MVVM/UDF, immutable `UiState`, one-way events, Navigation 3. A domain/use-case layer only where logic is reused. Not classic MVVM+Clean.
+- Shared modules (`core:*`, `api-contract`) are pure Kotlin: no `android.*`, no Ktor, no `server.*`. Konsist enforces it (`tools:architecture-tests`).
+- Server services talk only via `EventBus` events and `api-contract` HTTP; each owns its PostgreSQL schema; only `server:platform` touches NATS.
+- Client stays thin: logic lives on the server, the contract is the OpenAPI/WS in `api-contract`.
+- Everything Russia-related (MOEX, RUB pairs, RU media, RU issuers' news) is tagged `ContentOrigin.RU`, hidden by default, filtered server-side, and lives in separable modules.
+- UI language default is Russian, switchable RU/EN/UK; all user-visible strings in resources, never hardcoded. Russian UI language is not the Russian-content toggle.
+- Design: "Aurora" (liquid glass, dark). API 28-30 have no real blur: use the translucent fill fallback. Themes must stay switchable, so no hardcoded colors outside the design-system module.
+- Secrets only through environment variables. No financial advice features: the AI assistant is informational with a disclaimer and never trades.
+
+## Workflow
+- Small PRs, one concern each, CI green before asking for review. Plan first for anything touching more than ~3 files or a module boundary.
+- Commits: author `Andrew Osetrov <AndruxaOsetrov@gmail.com>` (set via local git config), Claude as `Co-Authored-By` trailer.
+- PR title and body in English; follow `.github/pull_request_template.md`.
+- Add or update tests with the code. Contract changes (`api-contract`) need a test in `WsProtocolTest` style.
+- Do not add dependencies without adding them to `gradle/libs.versions.toml`.
+- Keep threads short: finish the PR, write non-obvious facts to project memory, start a new thread for the next task.
