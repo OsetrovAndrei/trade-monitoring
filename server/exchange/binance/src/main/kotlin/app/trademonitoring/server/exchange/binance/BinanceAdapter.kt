@@ -1,11 +1,18 @@
 package app.trademonitoring.server.exchange.binance
 
+import app.trademonitoring.contract.Candle
 import app.trademonitoring.contract.Tick
+import app.trademonitoring.core.model.Symbol
+import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.server.exchange.ExchangeAdapter
 import app.trademonitoring.server.exchange.StreamSpec
 import app.trademonitoring.server.exchange.StreamStatusRegistry
 import app.trademonitoring.server.exchange.tickStream
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlin.time.Duration.Companion.seconds
@@ -20,6 +27,8 @@ class BinanceAdapter(
     private val client: HttpClient,
     private val baseUrl: String = "wss://stream.binance.com:9443",
     private val streamsPerConnection: Int = 200,
+    private val restUrl: String = "https://api.binance.com",
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ExchangeAdapter {
     override val exchange: String = "BINANCE"
     override val status: StreamStatusRegistry = StreamStatusRegistry()
@@ -44,4 +53,22 @@ class BinanceAdapter(
 
     internal fun streamUrl(tickers: List<String>): String =
         "$baseUrl/stream?streams=" + tickers.joinToString("/") { "${it.lowercase()}@aggTrade" }
+
+    /** Closed candles from `GET /api/v3/klines` (1000 at most per call). `endTime` is inclusive there, `toMs` is not. */
+    override suspend fun candles(ticker: String, timeframe: Timeframe, fromMs: Long?, toMs: Long?, limit: Int): List<Candle> {
+        val response = client.get("$restUrl/api/v3/klines") {
+            parameter("symbol", ticker.trim().uppercase())
+            parameter("interval", timeframe.code)
+            fromMs?.let { parameter("startTime", it) }
+            toMs?.let { parameter("endTime", it - 1) }
+            parameter("limit", limit.coerceIn(1, MAX_KLINES))
+        }
+        val body = response.bodyAsText()
+        check(response.status.isSuccess()) { "Binance klines ${response.status}: ${body.take(200)}" }
+        return BinanceMessages.parseKlines(body, Symbol.of(exchange, ticker.trim().uppercase()), timeframe, clock())
+    }
+
+    private companion object {
+        const val MAX_KLINES = 1000
+    }
 }
