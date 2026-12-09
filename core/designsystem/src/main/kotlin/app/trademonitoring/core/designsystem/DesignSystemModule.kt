@@ -8,6 +8,9 @@ import app.trademonitoring.core.navigation.ThemeWrapper
 import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.Provides
+import dagger.multibindings.IntoSet
+import app.trademonitoring.core.designsystem.demo.ComponentGallery
+import app.trademonitoring.core.navigation.DebugDemo
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.util.Optional
@@ -26,6 +29,12 @@ abstract class DesignSystemBindingsModule {
     abstract fun lessEffects(): LessEffectsSetting
 
     companion object {
+        /** The component gallery in the debug menu. */
+        @Provides
+        @IntoSet
+        fun componentGalleryDemo(): DebugDemo =
+            DebugDemo(id = "designsystem.gallery", titleRes = R.string.ds_demo_title) { ComponentGallery() }
+
         /** Aurora (the selected theme and the background) as the shell's theme wrapper. */
         @Provides
         fun themeWrapper(lessEffects: Optional<LessEffectsSetting>): ThemeWrapper {

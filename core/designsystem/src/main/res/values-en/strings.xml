@@ -4,4 +4,24 @@
     <string name="ds_theme_dock">Dock</string>
     <string name="ds_theme_focus">Focus</string>
     <string name="ds_theme_soon">Soon</string>
+    <string name="ds_demo_title">Aurora: components</string>
+    <string name="ds_demo_glass">Glass</string>
+    <string name="ds_demo_glass_auto">Default</string>
+    <string name="ds_demo_glass_less">Less effects</string>
+    <string name="ds_demo_blur_on">Blur on: API 31 and above</string>
+    <string name="ds_demo_blur_off">API below 31: translucent fill, no blur</string>
+    <string name="ds_demo_buttons">Buttons</string>
+    <string name="ds_demo_primary">Primary</string>
+    <string name="ds_demo_secondary">Secondary</string>
+    <string name="ds_demo_text">Text</string>
+    <string name="ds_demo_chips">Chips and tags</string>
+    <string name="ds_demo_switch">Switches</string>
+    <string name="ds_demo_rows">List rows</string>
+    <string name="ds_demo_themes">Themes</string>
+    <string name="ds_demo_nav_charts">Charts</string>
+    <string name="ds_demo_nav_search">Search</string>
+    <string name="ds_demo_nav_news">News</string>
+    <string name="ds_demo_sheet_title">Bottom sheet</string>
+    <string name="ds_demo_sheet_body">This is how a sheet looks over the dimmed screen.</string>
+    <string name="ds_demo_close">Close</string>
 </resources>

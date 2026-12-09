@@ -4,4 +4,24 @@
     <string name="ds_theme_dock">Dock</string>
     <string name="ds_theme_focus">Focus</string>
     <string name="ds_theme_soon">Скоро</string>
+    <string name="ds_demo_title">Aurora: компоненти</string>
+    <string name="ds_demo_glass">Скло</string>
+    <string name="ds_demo_glass_auto">За замовчуванням</string>
+    <string name="ds_demo_glass_less">Менше ефектів</string>
+    <string name="ds_demo_blur_on">Розмиття увімкнено: API 31 і вище</string>
+    <string name="ds_demo_blur_off">API нижче 31: напівпрозора заливка без розмиття</string>
+    <string name="ds_demo_buttons">Кнопки</string>
+    <string name="ds_demo_primary">Основна</string>
+    <string name="ds_demo_secondary">Другорядна</string>
+    <string name="ds_demo_text">Текстова</string>
+    <string name="ds_demo_chips">Чипи та теги</string>
+    <string name="ds_demo_switch">Перемикачі</string>
+    <string name="ds_demo_rows">Рядки списку</string>
+    <string name="ds_demo_themes">Теми</string>
+    <string name="ds_demo_nav_charts">Графіки</string>
+    <string name="ds_demo_nav_search">Пошук</string>
+    <string name="ds_demo_nav_news">Новини</string>
+    <string name="ds_demo_sheet_title">Нижня панель</string>
+    <string name="ds_demo_sheet_body">Так виглядає панель поверх затемненого екрана.</string>
+    <string name="ds_demo_close">Закрити</string>
 </resources>
