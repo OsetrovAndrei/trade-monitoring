@@ -13,7 +13,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,14 +29,7 @@ import app.trademonitoring.core.charts.TradeChart
 import app.trademonitoring.core.charts.scale.ChartCrosshair
 import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.charts.scale.NewsMarker
-import kotlin.random.Random
-import kotlinx.coroutines.delay
 
-private const val CHART_COUNT = 9
-private const val CANDLE_COUNT = 500
-private const val TICK_PERIOD_MS = 250L
-private const val TICKS_PER_CANDLE = 12 // a new candle every 3 seconds, so the demo shows appends as well as ticks
-private val SYMBOLS = listOf("BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AAPLx", "TSLAx")
 
 /**
  * Nine live charts of 500 candles each, with a frame-time meter: the 1.1 spike measures the renderer on the tablet
@@ -45,35 +37,11 @@ private val SYMBOLS = listOf("BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "
  */
 @Composable
 fun ChartsDemoScreen() {
-    val series = remember {
-        val random = Random(42)
-        val end = System.currentTimeMillis() / DEMO_INTERVAL_MS * DEMO_INTERVAL_MS
-        List(CHART_COUNT) { i ->
-            mutableStateOf(randomCandles(random, CANDLE_COUNT, end, startPrice = 50.0 * (i + 1)))
-        }
-    }
+    val series = rememberLiveSeries()
     val markers = remember { series.mapIndexed { i, s -> listOf(NewsMarker("news-$i", s.value[CANDLE_COUNT - 40].timeMs)) } }
     var type by remember { mutableStateOf(ChartType.Candles) }
     var showVolume by remember { mutableStateOf(true) }
     var crosshair by remember { mutableStateOf<ChartCrosshair?>(null) }
-
-    LaunchedEffect(Unit) {
-        val random = Random(7)
-        var n = 0
-        while (true) {
-            delay(TICK_PERIOD_MS)
-            n++
-            val append = n % TICKS_PER_CANDLE == 0
-            for (s in series) {
-                val list = s.value
-                s.value = if (append) {
-                    list.drop(1) + nextCandle(random, list.last().timeMs + DEMO_INTERVAL_MS, list.last().close)
-                } else {
-                    list.dropLast(1) + tick(random, list.last())
-                }
-            }
-        }
-    }
 
     val scheme = MaterialTheme.colorScheme
     val colors = remember(scheme) {

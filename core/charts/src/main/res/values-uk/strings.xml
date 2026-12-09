@@ -7,4 +7,5 @@
     <string name="charts_demo_type_area">Область</string>
     <string name="charts_demo_volume">Обсяг</string>
     <string name="charts_demo_frame_stats">Кадр: середнє %1$.1f, p95 %2$.1f, макс. %3$.1f мс · пам\'ять %4$d МБ</string>
+    <string name="charts_demo_vico_title">Графіки: 9 графіків на Vico (спайк)</string>
 </resources>

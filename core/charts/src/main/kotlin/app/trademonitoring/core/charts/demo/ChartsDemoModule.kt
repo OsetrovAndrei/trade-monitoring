@@ -19,4 +19,12 @@ object ChartsDemoModule {
         titleRes = R.string.charts_demo_title,
         content = { ChartsDemoScreen() },
     )
+
+    @Provides
+    @IntoSet
+    fun vicoDemo(): DebugDemo = DebugDemo(
+        id = "charts-9-vico",
+        titleRes = R.string.charts_demo_vico_title,
+        content = { VicoDemoScreen() },
+    )
 }
