@@ -10,4 +10,6 @@
     <string name="charts_demo_frame_stats">Кадр: среднее %1$.1f, p95 %2$.1f, макс. %3$.1f мс · память %4$d МБ</string>
     <string name="charts_demo_axes">Оси</string>
     <string name="charts_demo_ticks">Тики</string>
+    <string name="charts_demo_cache">Кэш</string>
+    <string name="charts_demo_work_stats">Отрисовка одного графика: %1$.2f мс · обновление данных за тик: %2$.2f мс</string>
 </resources>
