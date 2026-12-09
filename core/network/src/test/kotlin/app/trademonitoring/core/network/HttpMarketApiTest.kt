@@ -40,7 +40,7 @@ class HttpMarketApiTest {
         MockResponse.Builder().code(code).body(ContractFixtures.load(name)).build()
 
     @Test
-    fun `candles go to the core prefix with the contract query and the token`() = runBlocking {
+    fun `candles go to the core prefix with the contract query and the token`() = runBlocking<Unit> {
         server.enqueue(json("rest/candles"))
         val result = api.candles(Symbol("BINANCE:BTCUSDT"), Timeframe.M5, beforeMs = 1_700_000_000_000, limit = 50)
 
@@ -56,7 +56,7 @@ class HttpMarketApiTest {
     }
 
     @Test
-    fun `instrument requests send showRussianContent from the settings`() = runBlocking {
+    fun `instrument requests send showRussianContent from the settings`() = runBlocking<Unit> {
         server.enqueue(json("rest/instruments"))
         server.enqueue(json("rest/instruments"))
         api.searchInstruments("btc", limit = 20)
@@ -71,7 +71,7 @@ class HttpMarketApiTest {
     }
 
     @Test
-    fun `news lists are comma separated and empty ones are left out`() = runBlocking {
+    fun `news lists are comma separated and empty ones are left out`() = runBlocking<Unit> {
         server.enqueue(json("rest/news"))
         api.news(symbols = listOf(Symbol("BINANCE:BTCUSDT"), Symbol("BYBIT:ETHUSDT")), languages = listOf("en", "uk"))
         val request = server.takeRequest()
@@ -82,7 +82,7 @@ class HttpMarketApiTest {
     }
 
     @Test
-    fun `no token means no Authorization header`() = runBlocking {
+    fun `no token means no Authorization header`() = runBlocking<Unit> {
         settings.setAccessToken("")
         server.enqueue(json("rest/instruments"))
         api.instruments(listOf(Symbol("BINANCE:BTCUSDT")))
@@ -90,7 +90,7 @@ class HttpMarketApiTest {
     }
 
     @Test
-    fun `an error body becomes an ApiException`() = runBlocking {
+    fun `an error body becomes an ApiException`() = runBlocking<Unit> {
         server.enqueue(json("rest/error", code = 400))
         val error = api.candles(Symbol("BINANCE:BTCUSDT"), Timeframe.H1).errorOrNull()
         assertIs<ApiException>(error)
@@ -98,7 +98,7 @@ class HttpMarketApiTest {
     }
 
     @Test
-    fun `a dead server is a failure and not a crash`() = runBlocking {
+    fun `a dead server is a failure and not a crash`() = runBlocking<Unit> {
         server.close()
         assertIs<Result.Failure>(api.candles(Symbol("BINANCE:BTCUSDT"), Timeframe.H1))
     }
