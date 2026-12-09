@@ -1,5 +1,6 @@
 package app.trademonitoring.core.ui
 
+import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
@@ -14,6 +15,13 @@ import kotlin.test.assertEquals
 
 class ChartOverlayTest {
     private val btc = Symbol("BINANCE:BTCUSDT")
+
+    /** Overlays that have not emitted yet count as empty, so the first emissions may be empty lists. */
+    private suspend fun ReceiveTurbine<List<ChartMarker>>.awaitNonEmpty(): List<ChartMarker> {
+        var item = awaitItem()
+        while (item.isEmpty()) item = awaitItem()
+        return item
+    }
 
     private class FakeOverlay(override val id: String, val markers: MutableStateFlow<List<ChartMarker>>) : ChartOverlay {
         override fun markers(symbol: Symbol, timeframe: Timeframe): Flow<List<ChartMarker>> = markers
@@ -32,7 +40,7 @@ class ChartOverlayTest {
         val news = FakeOverlay("news", MutableStateFlow(listOf(ChartMarker("n1", 300), ChartMarker("n2", 100))))
         val alerts = FakeOverlay("alerts", MutableStateFlow(listOf(ChartMarker("a1", 200, MarkerTone.Negative))))
         mergeMarkers(listOf(news, alerts), btc, Timeframe.H1).test {
-            assertEquals(listOf("news:n2", "alerts:a1", "news:n1"), awaitItem().map { it.id })
+            assertEquals(listOf("news:n2", "alerts:a1", "news:n1"), awaitNonEmpty().map { it.id })
         }
     }
 
@@ -42,7 +50,7 @@ class ChartOverlayTest {
         val news = FakeOverlay("news", source)
         val alerts = FakeOverlay("alerts", MutableStateFlow(listOf(ChartMarker("a1", 200))))
         mergeMarkers(listOf(news, alerts), btc, Timeframe.H1).test {
-            assertEquals(listOf("news:n1", "alerts:a1"), awaitItem().map { it.id })
+            assertEquals(listOf("news:n1", "alerts:a1"), awaitNonEmpty().map { it.id })
             source.value = listOf(ChartMarker("n1", 100), ChartMarker("n2", 150))
             assertEquals(listOf("news:n1", "news:n2", "alerts:a1"), awaitItem().map { it.id })
         }
@@ -53,7 +61,7 @@ class ChartOverlayTest {
         val a = FakeOverlay("a", MutableStateFlow(listOf(ChartMarker("1", 100))))
         val b = FakeOverlay("b", MutableStateFlow(listOf(ChartMarker("1", 100))))
         mergeMarkers(listOf(a, b), btc, Timeframe.H1).test {
-            assertEquals(setOf("a:1", "b:1"), awaitItem().map { it.id }.toSet())
+            assertEquals(setOf("a:1", "b:1"), awaitNonEmpty().map { it.id }.toSet())
         }
     }
 
@@ -65,9 +73,7 @@ class ChartOverlayTest {
         }
         val good = FakeOverlay("good", MutableStateFlow(listOf(ChartMarker("g", 1))))
         mergeMarkers(listOf(failing, good), btc, Timeframe.H1).test {
-            var last = awaitItem()
-            while (last.isEmpty()) last = awaitItem()
-            assertEquals(listOf("good:g"), last.map { it.id })
+            assertEquals(listOf("good:g"), awaitNonEmpty().map { it.id })
         }
     }
 
@@ -79,9 +85,7 @@ class ChartOverlayTest {
         }
         val good = FakeOverlay("good", MutableStateFlow(listOf(ChartMarker("g", 1))))
         mergeMarkers(listOf(silent, good), btc, Timeframe.H1).test {
-            var last = awaitItem()
-            while (last.isEmpty()) last = awaitItem()
-            assertEquals(listOf("good:g"), last.map { it.id })
+            assertEquals(listOf("good:g"), awaitNonEmpty().map { it.id })
         }
     }
 }
