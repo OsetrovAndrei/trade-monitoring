@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="charts_demo_title">Графіки: 9 живих графіків</string>
+    <string name="charts_demo_type_candles">Свічки</string>
+    <string name="charts_demo_type_bars">Бари</string>
+    <string name="charts_demo_type_line">Лінія</string>
+    <string name="charts_demo_type_area">Область</string>
+    <string name="charts_demo_volume">Обсяг</string>
+    <string name="charts_demo_frame_stats">Кадр: середнє %1$.1f, p95 %2$.1f, макс. %3$.1f мс · пам\'ять %4$d МБ</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian is the default language; English and Ukrainian are in values-en and values-uk. -->
+<resources>
+    <string name="charts_demo_title">Графики: 9 живых графиков</string>
+    <string name="charts_demo_type_candles">Свечи</string>
+    <string name="charts_demo_type_bars">Бары</string>
+    <string name="charts_demo_type_line">Линия</string>
+    <string name="charts_demo_type_area">Область</string>
+    <string name="charts_demo_volume">Объём</string>
+    <string name="charts_demo_frame_stats">Кадр: среднее %1$.1f, p95 %2$.1f, макс. %3$.1f мс · память %4$d МБ</string>
+</resources>
