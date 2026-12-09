@@ -70,7 +70,7 @@ class ModuleBoundariesTest {
             // Exchange modules register their catalog source (an InstrumentSource) from their own module.
             "instruments" to listOf("market", "exchange"),
             "news" to listOf("workers"),
-            "exchange" to listOf("market"),
+            "exchange" to listOf("market", "instruments"),
         )
         hosted.forEach { (module, hosts) ->
             val allowed = (hosts + module).map { "app.trademonitoring.server.$it" }

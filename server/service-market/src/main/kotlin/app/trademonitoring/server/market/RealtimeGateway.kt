@@ -33,7 +33,7 @@ const val MAX_SUBSCRIPTIONS = 64
 
 /**
  * WebSocket `/ws/v1/market`: the client keeps one connection and subscribes only to visible symbols.
- * Throttling, Redis snapshots and ContentPolicy are added in weeks 6–8.
+ * Throttling, Redis snapshots and the ContentPreferences.allows filter are added in weeks 6–8.
  */
 fun Application.installRealtimeGateway(bus: EventBus) {
     install(WebSockets) {

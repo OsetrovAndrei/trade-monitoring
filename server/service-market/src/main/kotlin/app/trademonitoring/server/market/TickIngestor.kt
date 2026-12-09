@@ -2,7 +2,7 @@ package app.trademonitoring.server.market
 
 import app.trademonitoring.contract.ContractJson
 import app.trademonitoring.contract.Tick
-import app.trademonitoring.server.exchange.ExchangeAdapter
+import app.trademonitoring.server.exchange.ExchangeFeed
 import app.trademonitoring.server.exchange.StreamStatus
 import app.trademonitoring.server.platform.EventBus
 import app.trademonitoring.server.platform.Subjects
@@ -17,9 +17,6 @@ import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("TickIngestor")
-
-/** What to listen to on one exchange. */
-class ExchangeFeed(val adapter: ExchangeAdapter, val tickers: List<String>)
 
 @Serializable
 data class ExchangeStatusResponse(val exchange: String, val tickers: Int, val streams: List<StreamStatus>)
