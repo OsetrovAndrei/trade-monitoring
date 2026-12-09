@@ -28,6 +28,11 @@ include(":server:service-core-api")
 include(":server:service-assistant")
 include(":server:service-workers")
 
+// Exchange adapters: a shared core plus one module per exchange, so any of them can be dropped from the build.
+include(":server:exchange:core")
+include(":server:exchange:binance")
+include(":server:exchange:bybit")
+
 include(":tools:architecture-tests")
 
 // Android app. -Ptm.skipAndroid=true builds only the server side

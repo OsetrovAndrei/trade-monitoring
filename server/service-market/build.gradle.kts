@@ -4,6 +4,9 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":server:exchange:core"))
+    implementation(project(":server:exchange:binance"))
+    implementation(project(":server:exchange:bybit"))
     implementation(libs.ktor.server.websockets)
     testImplementation(libs.ktor.client.websockets)
 }

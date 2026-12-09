@@ -18,7 +18,13 @@ services:
     <<: *service
     build: { context: ., dockerfile: deploy/Dockerfile, args: { SERVICE: market } }
     ports: ["8081:8081"]
-    environment: { <<: *env, PORT: "8081" }
+    environment:
+      <<: *env
+      PORT: "8081"
+      # Exchanges and tickers; empty = MarketConfig defaults. EXCHANGES="" turns all exchanges off.
+      EXCHANGES: ${EXCHANGES:-binance,bybit}
+      BINANCE_SYMBOLS: ${BINANCE_SYMBOLS:-}
+      BYBIT_SYMBOLS: ${BYBIT_SYMBOLS:-}
 
   core-api:
     <<: *service

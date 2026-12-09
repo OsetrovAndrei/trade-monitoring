@@ -7,8 +7,12 @@ plugins {
 
 val libs = the<VersionCatalogsExtension>().named("libs")
 
+// JDK for compiling and running tests. 21 by default (as in CI and Docker);
+// a local machine without 21 can pass e.g. -Ptm.jdk=25.
+val jdkVersion = providers.gradleProperty("tm.jdk").map { it.toInt() }.getOrElse(21)
+
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(jdkVersion)
     compilerOptions {
         allWarningsAsErrors.set(false)
         freeCompilerArgs.add("-Xjsr305=strict")
