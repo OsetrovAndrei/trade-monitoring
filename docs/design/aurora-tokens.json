@@ -1,0 +1,144 @@
+{
+  "$description": "Aurora (variant A, liquid glass dark) design tokens. Source: the project design canvas (Main.dc.html and MobileApp.dc.html). Colors are #RRGGBB or rgba() with alpha 0..1. Sizes are dp (spacing, radii, blur) or sp (type). core:designsystem (stream 1.2) turns this into Compose.",
+  "version": 1,
+  "themes": {
+    "aurora": {
+      "status": "ready",
+      "color": {
+        "background": "#04060b",
+        "glow": {
+          "teal": "#2ee2c4",
+          "blue": "#3d7bff",
+          "coral": "#ff785a"
+        },
+        "glowAlpha": { "teal": 0.26, "blue": 0.28, "coral": 0.18 },
+        "text": {
+          "primary": "#e8eef7",
+          "secondary": "rgba(232,238,247,0.62)",
+          "tertiary": "rgba(232,238,247,0.50)",
+          "onAccent": "#04060b"
+        },
+        "accent": {
+          "base": "#5ee6c8",
+          "text": "#8ff0d9",
+          "container": "rgba(94,230,200,0.12)",
+          "containerStrong": "rgba(94,230,200,0.14)",
+          "switchOn": "#2fbf9f",
+          "focusRing": "#5ee6c8"
+        },
+        "market": {
+          "up": "#3ddc97",
+          "down": "#ff5d73",
+          "neutral": "#8b97a8",
+          "upFill": "rgba(61,220,151,0.22)",
+          "downFill": "rgba(255,93,115,0.22)"
+        },
+        "chart": {
+          "line": "#5ee6c8",
+          "areaTop": "rgba(94,230,200,0.35)",
+          "areaBottom": "rgba(94,230,200,0)",
+          "grid": "rgba(255,255,255,0.06)"
+        },
+        "surface": {
+          "hover": "rgba(255,255,255,0.08)",
+          "selected": "rgba(255,255,255,0.14)",
+          "selectedRow": "rgba(255,255,255,0.09)",
+          "subtle": "rgba(255,255,255,0.06)",
+          "card": "rgba(255,255,255,0.045)",
+          "cardBorder": "rgba(255,255,255,0.06)",
+          "inset": "rgba(0,0,0,0.28)",
+          "input": "rgba(0,0,0,0.30)",
+          "inputBorder": "rgba(255,255,255,0.10)",
+          "divider": "rgba(255,255,255,0.08)",
+          "switchOff": "rgba(255,255,255,0.18)",
+          "switchKnob": "#ffffff",
+          "scrim": "rgba(2,4,8,0.50)",
+          "sheet": "rgba(16,20,30,0.78)",
+          "dialog": "rgba(16,20,30,0.72)",
+          "grabber": "rgba(255,255,255,0.30)"
+        }
+      },
+      "glass": {
+        "fillGradient": {
+          "angleDeg": 160,
+          "stops": [
+            { "at": 0.0, "color": "rgba(255,255,255,0.10)" },
+            { "at": 0.45, "color": "rgba(255,255,255,0.025)" },
+            { "at": 1.0, "color": "rgba(255,255,255,0.05)" }
+          ]
+        },
+        "border": "rgba(255,255,255,0.13)",
+        "borderWidth": 1,
+        "highlightTop": "rgba(255,255,255,0.22)",
+        "highlightBottom": "rgba(255,255,255,0.05)",
+        "shadow": { "color": "rgba(0,0,0,0.45)", "blur": 44, "offsetY": 18 },
+        "blurRadius": 24,
+        "saturation": 1.7,
+        "fallback": {
+          "$description": "API 28-30, or the 'less effects' setting: no blur, opaque-ish fill.",
+          "fillGradient": {
+            "angleDeg": 160,
+            "stops": [
+              { "at": 0.0, "color": "rgba(40,48,64,0.92)" },
+              { "at": 1.0, "color": "rgba(18,22,32,0.94)" }
+            ]
+          }
+        }
+      }
+    },
+    "dock": {
+      "status": "planned",
+      "color": { "accent": { "base": "#ffb547" } },
+      "$description": "Only the accent swatch is known from the canvas (#ffb547 to #3fd0ff). Define the full set when the theme is designed."
+    },
+    "focus": {
+      "status": "planned",
+      "color": { "accent": { "base": "#c6f36b" } },
+      "$description": "Only the accent swatch is known from the canvas (#c6f36b to #286eff). Define the full set when the theme is designed."
+    }
+  },
+  "accentOptions": ["#5ee6c8", "#6aa8ff", "#ffb547", "#ff7a8a"],
+  "typography": {
+    "families": {
+      "body": "Inter",
+      "display": "Space Grotesk",
+      "displayFallbackForCyrillic": "Inter"
+    },
+    "numeric": "tabular",
+    "scale": {
+      "screenTitle": { "family": "display", "size": 19, "weight": 600, "tracking": -0.01 },
+      "dialogTitle": { "family": "display", "size": 17, "weight": 600 },
+      "panelTitle": { "family": "display", "size": 15, "weight": 600 },
+      "sheetTitle": { "family": "display", "size": 18, "weight": 600 },
+      "body": { "family": "body", "size": 14, "weight": 400, "lineHeight": 1.4 },
+      "bodyStrong": { "family": "body", "size": 14, "weight": 600 },
+      "newsTitle": { "family": "body", "size": 14.5, "weight": 400, "lineHeight": 1.4 },
+      "label": { "family": "body", "size": 13, "weight": 600 },
+      "caption": { "family": "body", "size": 12, "weight": 400 },
+      "captionStrong": { "family": "body", "size": 12, "weight": 600 },
+      "micro": { "family": "body", "size": 11, "weight": 600 },
+      "symbol": { "family": "body", "size": 13.5, "weight": 700 },
+      "price": { "family": "body", "size": 13, "weight": 600, "numeric": "tabular" }
+    }
+  },
+  "spacing": { "xxs": 2, "xs": 4, "sm": 6, "md": 8, "lg": 12, "xl": 16, "xxl": 20 },
+  "radius": {
+    "tag": 6,
+    "control": 10,
+    "segment": 12,
+    "input": 14,
+    "card": 18,
+    "panel": 20,
+    "dialog": 22,
+    "navBar": 24,
+    "sheetTop": 28,
+    "round": 999
+  },
+  "size": {
+    "minTouchTarget": 48,
+    "bottomNavHeight": 68,
+    "switchTrack": { "width": 46, "height": 28, "knob": 22 },
+    "chartGridGap": 10,
+    "screenPadding": 12
+  }
+}
