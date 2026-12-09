@@ -37,12 +37,12 @@ import app.trademonitoring.core.charts.scale.NewsMarker
  */
 @Composable
 fun ChartsDemoScreen() {
+    var ticking by remember { mutableStateOf(true) }
     val series = rememberLiveSeries(ticking)
     val markers = remember { series.mapIndexed { i, s -> listOf(NewsMarker("news-$i", s.value[CANDLE_COUNT - 40].timeMs)) } }
     var type by remember { mutableStateOf(ChartType.Candles) }
     var showVolume by remember { mutableStateOf(true) }
     var showAxes by remember { mutableStateOf(true) }
-    var ticking by remember { mutableStateOf(true) }
     var crosshair by remember { mutableStateOf<ChartCrosshair?>(null) }
 
     val scheme = MaterialTheme.colorScheme
