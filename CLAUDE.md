@@ -18,7 +18,7 @@ The owner (Andrew) writes in Russian: chat replies and user-facing docs are in R
 docker compose up --build                      # full environment
 ```
 - Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). To build the server in the cloud, comment out the AGP alias in the root `build.gradle.kts` and mark it `git update-index --skip-worktree` so it is never committed.
-- Andrew's Windows PC has JDK 27 only; check the build-logic toolchain setting before building there. In PowerShell quote Gradle args in PowerShell: `"-Ptm.skipAndroid=true"`.
+- Andrew's Windows PC has JDK 27 only: pass `-Ptm.jdk=27` (the `tm.kotlin-jvm` toolchain defaults to 21). In PowerShell, quote Gradle args: `"-Ptm.skipAndroid=true"`.
 - When something fails, re-run only the failing module/test, not the whole build.
 
 ## Architecture (do not break)
