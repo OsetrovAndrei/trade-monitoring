@@ -2,7 +2,7 @@ pluginManagement {
     includeBuild("build-logic")
     repositories {
         gradlePluginPortal()
-        google()
+        if (providers.gradleProperty("tm.skipAndroid").orNull != "true") google()
         mavenCentral()
     }
 }

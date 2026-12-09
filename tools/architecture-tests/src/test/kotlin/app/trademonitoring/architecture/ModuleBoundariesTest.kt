@@ -67,7 +67,8 @@ class ModuleBoundariesTest {
         // package under app.trademonitoring.server -> the packages allowed to import it (itself and the host).
         val hosted = mapOf(
             "history" to listOf("coreapi"),
-            "instruments" to listOf("market"),
+            // Exchange modules register their catalog source (an InstrumentSource) from their own module.
+            "instruments" to listOf("market", "exchange"),
             "news" to listOf("workers"),
             "exchange" to listOf("market"),
         )
@@ -82,25 +83,27 @@ class ModuleBoundariesTest {
 
     @Test
     fun `feature modules never import each other`() {
-        val features = listOf("chart", "workspace", "search", "watchlist", "settings", "news")
-        features.forEach { self ->
-            val others = features - self
-            Konsist.scopeFromProduction()
-                .files
-                .filter { it.packagee?.name?.let { pkg -> pkg == "app.trademonitoring.feature.$self" || pkg.startsWith("app.trademonitoring.feature.$self.") } == true }
-                .assertFalse { file -> file.imports.any { imp -> others.any { imp.name.startsWith("app.trademonitoring.feature.$it.") } } }
-        }
+        val prefix = "app.trademonitoring.feature."
+        fun featureOf(name: String): String? = name.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.substringBefore('.')
+        Konsist.scopeFromProduction()
+            .files
+            .filter { featureOf(it.packagee?.name.orEmpty()) != null }
+            .assertFalse { file ->
+                val own = featureOf(file.packagee?.name.orEmpty())
+                file.imports.any { imp -> featureOf(imp.name)?.let { it != own } == true }
+            }
     }
 
     @Test
-    fun `only the app imports the Russia-related client module`() {
-        // market:moex can be dropped with -Ptm.excludeRu=true, so nothing but the app may reference it.
-        Konsist.scopeFromProduction()
-            .files
-            .filter { f ->
-                f.packagee?.name?.let { it != "app.trademonitoring.market.moex" && !it.startsWith("app.trademonitoring.market.moex.") && !it.startsWith("app.trademonitoring.android") } == true
-            }
-            .assertFalse { file -> file.imports.any { it.name.startsWith("app.trademonitoring.market.moex.") } }
+    fun `Russia-related modules are referenced by nobody else`() {
+        // -Ptm.excludeRu=true drops these modules, so no other module (the app included) may import them:
+        // they register themselves through Hilt (client) or ServiceLoader (server) from their own module.
+        listOf("app.trademonitoring.market.moex", "app.trademonitoring.server.exchange.moex").forEach { own ->
+            Konsist.scopeFromProduction()
+                .files
+                .filter { f -> f.packagee?.name?.let { it != own && !it.startsWith("$own.") } == true }
+                .assertFalse { file -> file.imports.any { it.name.startsWith("$own.") } }
+        }
     }
 
     @Test

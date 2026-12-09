@@ -10,9 +10,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object WorkspaceKey : NavKey
 
-/** One chart slot in full screen. [symbol] is `EXCHANGE:TICKER`, see `core.model.Symbol`. */
+/**
+ * One chart slot in full screen. [symbol] is `EXCHANGE:TICKER` (see `core.model.Symbol`), [timeframe] a
+ * `core.model.Timeframe` code, null for the slot's current one.
+ */
 @Serializable
-data class FullscreenChartKey(val symbol: String) : NavKey
+data class FullscreenChartKey(val symbol: String, val timeframe: String? = null) : NavKey
 
 @Serializable
 data object SearchKey : NavKey

@@ -52,7 +52,7 @@ private fun Navigation(bindings: AppShellBindings) {
         ),
         entryProvider = entryProvider<NavKey> {
             entry<DebugMenuKey> {
-                DebugMenuScreen(demos = bindings.demos.sortedBy { it.title }, onOpen = { backStack.add(DebugDemoKey(it.id)) })
+                DebugMenuScreen(demos = bindings.demos.sortedBy { it.id }, onOpen = { backStack.add(DebugDemoKey(it.id)) })
             }
             entry<DebugDemoKey> { key ->
                 DebugDemoScreen(demo = demosById[key.id], onBack = { backStack.removeLastOrNull() })

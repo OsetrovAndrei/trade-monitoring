@@ -21,6 +21,8 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew -Ptm.skipAndroid=true build
+      - name: Build without the Russia-related modules
+        run: ./gradlew -Ptm.skipAndroid=true -Ptm.excludeRu=true build
 
   android:
     name: Android (assembleDebug + unit tests + APK)
@@ -33,6 +35,8 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew assembleDebug testDebugUnitTest
+      - name: Build without the Russia-related modules
+        run: ./gradlew -Ptm.excludeRu=true assembleDebug
       - uses: actions/upload-artifact@v7
         with:
           name: app-debug-apk

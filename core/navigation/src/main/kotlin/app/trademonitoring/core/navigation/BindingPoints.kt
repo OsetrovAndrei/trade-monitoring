@@ -1,5 +1,6 @@
 package app.trademonitoring.core.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -19,10 +20,10 @@ fun interface NavEntryContribution {
     fun install(scope: EntryProviderScope<NavKey>)
 }
 
-/** A screen of the debug menu (component gallery, chart spike, ...). [id] is unique. */
+/** A screen of the debug menu (component gallery, chart spike, ...). [id] is unique; the title is a string resource. */
 class DebugDemo(
     val id: String,
-    val title: String,
+    @StringRes val titleRes: Int,
     val content: @Composable () -> Unit,
 )
 
