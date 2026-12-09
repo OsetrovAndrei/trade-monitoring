@@ -1,5 +1,6 @@
 plugins {
     id("tm.kotlin-jvm")
+    `java-test-fixtures`
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -13,6 +14,23 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.jnats)
     implementation(libs.logback.classic)
+    implementation(libs.hikari)
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.postgresql)
+    runtimeOnly(libs.postgresql)
 
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+// Test helper for every module with a database: a real PostgreSQL + TimescaleDB in Docker (skipped when Docker is absent).
+dependencies {
+    testFixturesApi(libs.testcontainers.postgresql)
+    testFixturesApi(libs.testcontainers.junit.jupiter)
+    testFixturesImplementation(libs.hikari)
+    testFixturesImplementation(libs.flyway.core)
+    testFixturesImplementation(libs.flyway.postgresql)
+    testFixturesImplementation(platform(libs.junit.bom))
+    testFixturesImplementation(libs.junit.jupiter)
+    testFixturesRuntimeOnly(libs.postgresql)
+    testImplementation(testFixtures(project(":server:platform")))
 }
