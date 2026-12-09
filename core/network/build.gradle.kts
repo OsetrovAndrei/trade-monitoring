@@ -6,7 +6,7 @@ plugins {
 dependencies {
     api(project(":api-contract"))
     api(project(":core:domain"))
-    implementation(project(":core:common"))
+    api(project(":core:common")) // Result appears in MarketApi signatures
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
 
