@@ -13,6 +13,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -41,6 +43,8 @@ private const val MIN_VISIBLE_BARS = 8L
  * A price chart: candles, bars, line or area over [candles] (sorted by time, [intervalMs] apart), with optional
  * volume and news markers.
  *
+ * [cacheHistory] keeps the grid and every candle but the last in a layer that is redrawn only when the view, the scale or the
+ * history changes, so a live tick costs a few primitives. Candles and bars only; only the last candle may change in place.
  * [showAxes] false drops the grid, the axes and their labels, and the plot fills the whole chart (for small slots).
  *
  * Gestures: one finger pans, two fingers zoom, a long press then drag shows the crosshair, a tap on a marker
@@ -60,6 +64,7 @@ fun TradeChart(
     markers: List<NewsMarker> = emptyList(),
     showVolume: Boolean = false,
     showAxes: Boolean = true,
+    cacheHistory: Boolean = true,
     crosshair: ChartCrosshair? = null,
     onCrosshairChange: (ChartCrosshair?) -> Unit = {},
     onMarkerClick: (NewsMarker) -> Unit = {},
@@ -71,6 +76,8 @@ fun TradeChart(
     val textMeasurer = rememberTextMeasurer(cacheSize = 64)
     val labelStyle = remember(colors.axisText) { TextStyle(color = colors.axisText, fontSize = 10.sp) }
     val paths = remember { ChartPaths() }
+    val historyLayer = rememberGraphicsLayer()
+    val cachedKey = remember { arrayOfNulls<StaticKey>(1) }
     var touchCrosshair by remember { mutableStateOf<ChartCrosshair?>(null) }
 
     val range = state.range ?: candles.defaultRange(intervalMs)
@@ -178,6 +185,16 @@ fun TradeChart(
             colors = colors,
             formatters = formatters,
         )
-        drawChart(frame, paths, textMeasurer, labelStyle)
+        if (cacheHistory && frame.canCacheHistory()) {
+            val key = frame.staticKey()
+            if (key != cachedKey[0]) {
+                cachedKey[0] = key
+                historyLayer.record { drawStatic(frame, textMeasurer, labelStyle) }
+            }
+            drawLayer(historyLayer)
+            drawDynamic(frame, textMeasurer, labelStyle)
+        } else {
+            drawChart(frame, paths, textMeasurer, labelStyle)
+        }
     }
 }

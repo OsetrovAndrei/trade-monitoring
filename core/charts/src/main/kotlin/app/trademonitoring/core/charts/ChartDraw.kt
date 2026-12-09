@@ -59,16 +59,94 @@ internal class ChartFrame(
     val priceHeight: Float = if (showVolume) plotHeight * (1 - VOLUME_SHARE) else plotHeight
     val timeScale = TimeScale(range, plotWidth)
     val priceScale = PriceScale(priceRange, priceHeight)
+
+    /** The largest visible volume (0 when the volume bars are off), the scale of the volume bars. */
+    val volumeMax: Double = if (showVolume) candles.visibleIndices(range, intervalMs).maxOfOrNull { candles[it].volume } ?: 0.0 else 0.0
+}
+
+/**
+ * What the cached part of a chart (grid, labels and every candle but the last) depends on. While the key is equal the
+ * cached layer is drawn again as is, so a tick that only moves the last candle redraws a few primitives, not hundreds.
+ * The history is taken as unchanged while its size, first time and last-but-one candle are the same: only the last
+ * candle may change in place.
+ */
+internal data class StaticKey(
+    val size: Int,
+    val firstTimeMs: Long,
+    val previous: ChartCandle,
+    val intervalMs: Long,
+    val type: ChartType,
+    val range: TimeRange,
+    val priceRange: PriceRange,
+    val volumeMax: Double,
+    val plotWidth: Float,
+    val plotHeight: Float,
+    val showVolume: Boolean,
+    val showAxes: Boolean,
+    val colors: ChartColors,
+    val formatters: ChartFormatters,
+)
+
+/** Only candles and bars are cached; a line or an area is one path, which has no history to save. */
+internal fun ChartFrame.canCacheHistory(): Boolean =
+    (type == ChartType.Candles || type == ChartType.Bars) && candles.size > 2
+
+internal fun ChartFrame.staticKey() = StaticKey(
+    size = candles.size,
+    firstTimeMs = candles.first().timeMs,
+    previous = candles[candles.size - 2],
+    intervalMs = intervalMs,
+    type = type,
+    range = range,
+    priceRange = priceRange,
+    volumeMax = volumeMax,
+    plotWidth = plotWidth,
+    plotHeight = plotHeight,
+    showVolume = showVolume,
+    showAxes = showAxes,
+    colors = colors,
+    formatters = formatters,
+)
+
+private fun staticIndices(frame: ChartFrame): IntRange {
+    val all = visible(frame)
+    return if (all.isEmpty()) all else all.first..minOf(all.last, frame.candles.lastIndex - 1)
+}
+
+private fun dynamicIndices(frame: ChartFrame): IntRange {
+    val all = visible(frame)
+    return if (!all.isEmpty() && all.last == frame.candles.lastIndex) all.last..all.last else IntRange.EMPTY
+}
+
+/** The cached part: grid, labels and every visible candle but the last. */
+internal fun DrawScope.drawStatic(frame: ChartFrame, text: TextMeasurer, labelStyle: TextStyle) {
+    if (frame.showAxes) drawGridAndLabels(frame, text, labelStyle)
+    val indices = staticIndices(frame)
+    clipRect(0f, 0f, frame.plotWidth, frame.plotHeight) {
+        if (frame.showVolume) drawVolume(frame, indices)
+        if (frame.type == ChartType.Candles) drawCandles(frame, indices) else drawBars(frame, indices)
+    }
+}
+
+/** What changes with a tick or a touch: the last candle, the markers and the crosshair. */
+internal fun DrawScope.drawDynamic(frame: ChartFrame, text: TextMeasurer, labelStyle: TextStyle) {
+    val indices = dynamicIndices(frame)
+    clipRect(0f, 0f, frame.plotWidth, frame.plotHeight) {
+        if (frame.showVolume) drawVolume(frame, indices)
+        if (frame.type == ChartType.Candles) drawCandles(frame, indices) else drawBars(frame, indices)
+        drawMarkers(frame)
+    }
+    frame.crosshair?.let { drawCrosshair(frame, it, text, labelStyle.copy(color = frame.colors.crosshairLabelText)) }
 }
 
 internal fun DrawScope.drawChart(frame: ChartFrame, paths: ChartPaths, text: TextMeasurer, labelStyle: TextStyle) {
     val c = frame.colors
     if (frame.showAxes) drawGridAndLabels(frame, text, labelStyle)
     clipRect(0f, 0f, frame.plotWidth, frame.plotHeight) {
-        if (frame.showVolume) drawVolume(frame)
+        if (frame.showVolume) drawVolume(frame, visible(frame))
         when (frame.type) {
-            ChartType.Candles -> drawCandles(frame)
-            ChartType.Bars -> drawBars(frame)
+            ChartType.Candles -> drawCandles(frame, visible(frame))
+            ChartType.Bars -> drawBars(frame, visible(frame))
             ChartType.Line -> drawLine(frame, paths, fill = false)
             ChartType.Area -> drawLine(frame, paths, fill = true)
         }
@@ -104,10 +182,10 @@ private fun visible(frame: ChartFrame) = frame.candles.visibleIndices(frame.rang
 // Candles, bars and volume are drawn as rects and lines, not as one Path per color: the GPU renderer batches these
 // primitives, but a Path that changes every frame is rasterized again on the CPU each time (see 1.1 perf notes).
 
-private fun DrawScope.drawCandles(frame: ChartFrame) {
+private fun DrawScope.drawCandles(frame: ChartFrame, indices: IntRange) {
     val half = maxOf(0.5f, frame.timeScale.widthOf(frame.intervalMs) * 0.35f)
     val wickHalf = 0.5.dp.toPx()
-    for (i in visible(frame)) {
+    for (i in indices) {
         val k = frame.candles[i]
         val x = frame.timeScale.xOf(k.timeMs)
         val yOpen = frame.priceScale.yOf(k.open)
@@ -120,10 +198,10 @@ private fun DrawScope.drawCandles(frame: ChartFrame) {
     }
 }
 
-private fun DrawScope.drawBars(frame: ChartFrame) {
+private fun DrawScope.drawBars(frame: ChartFrame, indices: IntRange) {
     val tick = maxOf(1f, frame.timeScale.widthOf(frame.intervalMs) * 0.35f)
     val width = 1.5.dp.toPx()
-    for (i in visible(frame)) {
+    for (i in indices) {
         val k = frame.candles[i]
         val x = frame.timeScale.xOf(k.timeMs)
         val color = if (k.close >= k.open) frame.colors.up else frame.colors.down
@@ -165,11 +243,8 @@ private fun DrawScope.drawLine(frame: ChartFrame, paths: ChartPaths, fill: Boole
     )
 }
 
-private fun DrawScope.drawVolume(frame: ChartFrame) {
-    val indices = visible(frame)
-    if (indices.isEmpty()) return
-    val maxVolume = indices.maxOf { frame.candles[it].volume }
-    if (maxVolume <= 0.0) return
+private fun DrawScope.drawVolume(frame: ChartFrame, indices: IntRange) {
+    if (indices.isEmpty() || frame.volumeMax <= 0.0) return
     val half = maxOf(0.5f, frame.timeScale.widthOf(frame.intervalMs) * 0.35f)
     val volumeHeight = frame.plotHeight * VOLUME_SHARE
     val up = frame.colors.up.copy(alpha = frame.colors.volumeAlpha)
@@ -177,7 +252,7 @@ private fun DrawScope.drawVolume(frame: ChartFrame) {
     for (i in indices) {
         val k = frame.candles[i]
         val x = frame.timeScale.xOf(k.timeMs)
-        val h = (k.volume / maxVolume).toFloat() * volumeHeight
+        val h = (k.volume / frame.volumeMax).toFloat() * volumeHeight
         drawRect(if (k.close >= k.open) up else down, Offset(x - half, frame.plotHeight - h), Size(half * 2, h))
     }
 }

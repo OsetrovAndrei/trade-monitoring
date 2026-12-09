@@ -9,4 +9,6 @@
     <string name="charts_demo_frame_stats">Frame: avg %1$.1f, p95 %2$.1f, max %3$.1f ms · memory %4$d MB</string>
     <string name="charts_demo_axes">Axes</string>
     <string name="charts_demo_ticks">Ticks</string>
+    <string name="charts_demo_cache">Cache</string>
+    <string name="charts_demo_work_stats">Drawing one chart: %1$.2f ms · data update per tick: %2$.2f ms</string>
 </resources>

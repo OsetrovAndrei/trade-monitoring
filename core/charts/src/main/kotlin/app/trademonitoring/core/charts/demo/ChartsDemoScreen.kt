@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.trademonitoring.core.charts.ChartColors
@@ -40,6 +41,7 @@ import app.trademonitoring.core.charts.scale.NewsMarker
 @Composable
 fun ChartsDemoScreen() {
     var ticking by remember { mutableStateOf(true) }
+    var cache by remember { mutableStateOf(true) }
     val series = rememberLiveSeries(ticking)
     val markers = remember { series.mapIndexed { i, s -> listOf(NewsMarker("news-$i", s.value[CANDLE_COUNT - 40].timeMs)) } }
     var type by remember { mutableStateOf(ChartType.Candles) }
@@ -83,9 +85,14 @@ fun ChartsDemoScreen() {
                 onClick = { ticking = !ticking },
                 label = { Text(stringResource(R.string.charts_demo_ticks)) },
             )
+            FilterChip(
+                selected = cache,
+                onClick = { cache = !cache },
+                label = { Text(stringResource(R.string.charts_demo_cache)) },
+            )
         }
         // Every switch restarts the meter, so a reading belongs to one setting.
-        FrameStats(resetKey = listOf(type, showVolume, showAxes, ticking), modifier = Modifier.padding(vertical = 4.dp))
+        FrameStats(resetKey = listOf(type, showVolume, showAxes, ticking, cache), modifier = Modifier.padding(vertical = 4.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (row in 0 until 3) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -99,6 +106,7 @@ fun ChartsDemoScreen() {
                                 markers = markers[i],
                                 showVolume = showVolume,
                                 showAxes = showAxes,
+                                cache = cache,
                                 crosshair = crosshair,
                                 onCrosshairChange = { crosshair = it },
                             )
@@ -129,6 +137,7 @@ private fun DemoChart(
     markers: List<NewsMarker>,
     showVolume: Boolean,
     showAxes: Boolean,
+    cache: Boolean,
     crosshair: ChartCrosshair?,
     onCrosshairChange: (ChartCrosshair?) -> Unit,
 ) {
@@ -141,6 +150,13 @@ private fun DemoChart(
         markers = markers,
         showVolume = showVolume,
         showAxes = showAxes,
+        cacheHistory = cache,
+        modifier = Modifier.drawWithContent {
+            val start = System.nanoTime()
+            drawContent()
+            DemoTimers.drawNanos += System.nanoTime() - start
+            DemoTimers.draws++
+        },
         crosshair = crosshair,
         onCrosshairChange = onCrosshairChange,
     )

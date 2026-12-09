@@ -9,4 +9,6 @@
     <string name="charts_demo_frame_stats">Кадр: середнє %1$.1f, p95 %2$.1f, макс. %3$.1f мс · пам\'ять %4$d МБ</string>
     <string name="charts_demo_axes">Осі</string>
     <string name="charts_demo_ticks">Тіки</string>
+    <string name="charts_demo_cache">Кеш</string>
+    <string name="charts_demo_work_stats">Малювання одного графіка: %1$.2f мс · оновлення даних за тік: %2$.2f мс</string>
 </resources>

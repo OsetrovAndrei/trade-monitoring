@@ -17,6 +17,18 @@ private const val TICK_PERIOD_MS = 250L
 private const val TICKS_PER_CANDLE = 12 // a new candle every 3 seconds, so the demo shows appends as well as ticks
 internal val SYMBOLS = listOf("BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AAPLx", "TSLAx")
 
+/** Where the time of a tick goes, for the frame meter; touched on the main thread only. */
+internal object DemoTimers {
+    var drawNanos = 0L
+    var draws = 0
+    var tickNanos = 0L
+    var ticks = 0
+
+    fun reset() {
+        drawNanos = 0; draws = 0; tickNanos = 0; ticks = 0
+    }
+}
+
 /** [CHART_COUNT] series of [CANDLE_COUNT] candles that tick live while [ticking] is true (off isolates the cost of drawing). */
 @Composable
 internal fun rememberLiveSeries(ticking: Boolean = true): List<MutableState<List<ChartCandle>>> {
@@ -33,6 +45,7 @@ internal fun rememberLiveSeries(ticking: Boolean = true): List<MutableState<List
             delay(TICK_PERIOD_MS)
             n++
             val append = n % TICKS_PER_CANDLE == 0
+            val start = System.nanoTime()
             for (s in series) {
                 val list = s.value
                 s.value = if (append) {
@@ -41,6 +54,8 @@ internal fun rememberLiveSeries(ticking: Boolean = true): List<MutableState<List
                     list.dropLast(1) + tick(random, list.last())
                 }
             }
+            DemoTimers.tickNanos += System.nanoTime() - start
+            DemoTimers.ticks++
         }
     }
     return series
