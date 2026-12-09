@@ -53,6 +53,7 @@ internal class ChartFrame(
     val plotWidth: Float,
     val plotHeight: Float,
     val showVolume: Boolean,
+    val showAxes: Boolean,
     val markers: List<NewsMarker>,
     val crosshair: ChartCrosshair?,
     val colors: ChartColors,
@@ -66,7 +67,7 @@ internal class ChartFrame(
 
 internal fun DrawScope.drawChart(frame: ChartFrame, paths: ChartPaths, text: TextMeasurer, labelStyle: TextStyle) {
     val c = frame.colors
-    drawGridAndLabels(frame, text, labelStyle)
+    if (frame.showAxes) drawGridAndLabels(frame, text, labelStyle)
     clipRect(0f, 0f, frame.plotWidth, frame.plotHeight) {
         if (frame.showVolume) drawVolume(frame, paths)
         when (frame.type) {

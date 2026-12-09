@@ -37,10 +37,12 @@ import app.trademonitoring.core.charts.scale.NewsMarker
  */
 @Composable
 fun ChartsDemoScreen() {
-    val series = rememberLiveSeries()
+    val series = rememberLiveSeries(ticking)
     val markers = remember { series.mapIndexed { i, s -> listOf(NewsMarker("news-$i", s.value[CANDLE_COUNT - 40].timeMs)) } }
     var type by remember { mutableStateOf(ChartType.Candles) }
     var showVolume by remember { mutableStateOf(true) }
+    var showAxes by remember { mutableStateOf(true) }
+    var ticking by remember { mutableStateOf(true) }
     var crosshair by remember { mutableStateOf<ChartCrosshair?>(null) }
 
     val scheme = MaterialTheme.colorScheme
@@ -69,6 +71,16 @@ fun ChartsDemoScreen() {
                 onClick = { showVolume = !showVolume },
                 label = { Text(stringResource(R.string.charts_demo_volume)) },
             )
+            FilterChip(
+                selected = showAxes,
+                onClick = { showAxes = !showAxes },
+                label = { Text(stringResource(R.string.charts_demo_axes)) },
+            )
+            FilterChip(
+                selected = ticking,
+                onClick = { ticking = !ticking },
+                label = { Text(stringResource(R.string.charts_demo_ticks)) },
+            )
         }
         FrameStats(Modifier.padding(vertical = 4.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -85,6 +97,7 @@ fun ChartsDemoScreen() {
                                 type = type,
                                 markers = markers[i],
                                 showVolume = showVolume,
+                showAxes = showAxes,
                                 crosshair = crosshair,
                                 onCrosshairChange = { crosshair = it },
                             )

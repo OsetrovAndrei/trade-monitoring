@@ -17,15 +17,16 @@ private const val TICK_PERIOD_MS = 250L
 private const val TICKS_PER_CANDLE = 12 // a new candle every 3 seconds, so the demo shows appends as well as ticks
 internal val SYMBOLS = listOf("BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AAPLx", "TSLAx")
 
-/** [CHART_COUNT] series of [CANDLE_COUNT] candles that tick live; both renderer demos draw the same data. */
+/** [CHART_COUNT] series of [CANDLE_COUNT] candles that tick live while [ticking] is true (off isolates the cost of drawing). */
 @Composable
-internal fun rememberLiveSeries(): List<MutableState<List<ChartCandle>>> {
+internal fun rememberLiveSeries(ticking: Boolean = true): List<MutableState<List<ChartCandle>>> {
     val series = remember {
         val random = Random(42)
         val end = System.currentTimeMillis() / DEMO_INTERVAL_MS * DEMO_INTERVAL_MS
         List(CHART_COUNT) { i -> mutableStateOf(randomCandles(random, CANDLE_COUNT, end, startPrice = 50.0 * (i + 1))) }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(ticking) {
+        if (!ticking) return@LaunchedEffect
         val random = Random(7)
         var n = 0
         while (true) {
