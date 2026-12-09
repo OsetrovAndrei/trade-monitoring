@@ -27,6 +27,13 @@ services:
       # means MarketConfig's default tickers (an empty string would mean no tickers at all).
       BINANCE_SYMBOLS:
       BYBIT_SYMBOLS:
+      # EXCHANGES=replay plays generated trades with no network; the CI end-to-end job sets these (see docs/e2e.md).
+      REPLAY_SYMBOLS:
+      REPLAY_FILE:
+      REPLAY_SEED:
+      REPLAY_INTERVAL_MS:
+      REPLAY_STEP_MS:
+      REPLAY_SPEED:
 
   core-api:
     <<: *service
