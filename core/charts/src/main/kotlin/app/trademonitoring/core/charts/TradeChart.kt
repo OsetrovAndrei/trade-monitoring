@@ -19,6 +19,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trademonitoring.core.charts.scale.ChartCandle
@@ -32,6 +34,7 @@ import app.trademonitoring.core.charts.scale.defaultRange
 import app.trademonitoring.core.charts.scale.nearestIndex
 import app.trademonitoring.core.charts.scale.visibleIndices
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 private val PRICE_AXIS_WIDTH = 64.dp
@@ -189,7 +192,12 @@ fun TradeChart(
             val key = frame.staticKey()
             if (key != cachedKey[0]) {
                 cachedKey[0] = key
-                historyLayer.record { drawStatic(frame, textMeasurer, labelStyle) }
+                // Not `record { }`: that hands the block the Canvas's own scope, whose density delegates back to
+                // itself on the ViewLayer path (API 28), and the first dp.toPx() overflowed the stack. Record with a
+                // plain Density value instead.
+                historyLayer.record(Density(this.density, this.fontScale), layoutDirection, IntSize(size.width.roundToInt(), size.height.roundToInt())) {
+                    drawStatic(frame, textMeasurer, labelStyle)
+                }
             }
             drawLayer(historyLayer)
             drawDynamic(frame, textMeasurer, labelStyle)
