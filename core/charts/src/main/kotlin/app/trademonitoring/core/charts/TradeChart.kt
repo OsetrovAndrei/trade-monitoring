@@ -41,6 +41,8 @@ private const val MIN_VISIBLE_BARS = 8L
  * A price chart: candles, bars, line or area over [candles] (sorted by time, [intervalMs] apart), with optional
  * volume and news markers.
  *
+ * [showAxes] false drops the grid, the axes and their labels, and the plot fills the whole chart (for small slots).
+ *
  * Gestures: one finger pans, two fingers zoom, a long press then drag shows the crosshair, a tap on a marker
  * calls [onMarkerClick]. The visible range lives in [state]. The crosshair of the touch is reported to
  * [onCrosshairChange] (null when the finger lifts); [crosshair] draws the crosshair of another chart at the same
@@ -57,14 +59,15 @@ fun TradeChart(
     state: ChartState = rememberChartState(),
     markers: List<NewsMarker> = emptyList(),
     showVolume: Boolean = false,
+    showAxes: Boolean = true,
     crosshair: ChartCrosshair? = null,
     onCrosshairChange: (ChartCrosshair?) -> Unit = {},
     onMarkerClick: (NewsMarker) -> Unit = {},
 ) {
     require(intervalMs > 0) { "intervalMs must be positive" }
     val density = LocalDensity.current
-    val axisWidthPx = with(density) { PRICE_AXIS_WIDTH.toPx() }
-    val axisHeightPx = with(density) { TIME_AXIS_HEIGHT.toPx() }
+    val axisWidthPx = if (showAxes) with(density) { PRICE_AXIS_WIDTH.toPx() } else 0f
+    val axisHeightPx = if (showAxes) with(density) { TIME_AXIS_HEIGHT.toPx() } else 0f
     val textMeasurer = rememberTextMeasurer(cacheSize = 64)
     val labelStyle = remember(colors.axisText) { TextStyle(color = colors.axisText, fontSize = 10.sp) }
     val paths = remember { ChartPaths() }
@@ -169,6 +172,7 @@ fun TradeChart(
             plotWidth = plotWidth,
             plotHeight = plotHeight,
             showVolume = showVolume,
+            showAxes = showAxes,
             markers = markers,
             crosshair = touchCrosshair ?: crosshair,
             colors = colors,
