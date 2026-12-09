@@ -14,7 +14,7 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.jnats)
     implementation(libs.logback.classic)
-    implementation(libs.hikari)
+    api(libs.hikari) // createDataSource returns a HikariDataSource
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
     runtimeOnly(libs.postgresql)
