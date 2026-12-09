@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TradeMonitoring</string>
+    <string name="debug_menu_title">Debug menu</string>
+    <string name="debug_menu_empty">No demo screens yet</string>
+    <string name="debug_demo_back">Back</string>
+</resources>

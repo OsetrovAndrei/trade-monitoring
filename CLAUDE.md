@@ -14,10 +14,11 @@ The owner (Andrew) writes in Russian: chat replies and user-facing docs are in R
 ```bash
 ./gradlew -Ptm.skipAndroid=true build          # server + shared modules + Konsist tests (no Android SDK)
 ./gradlew -Ptm.skipAndroid=true :server:service-market:test   # one module, prefer this while iterating
-./gradlew :app:assembleDebug                   # Android (needs Google Maven + SDK)
+./gradlew assembleDebug testDebugUnitTest      # Android: APK + unit tests (needs Google Maven + SDK; in the cloud CI does this)
 docker compose up --build                      # full environment
 ```
-- Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). To build the server in the cloud, comment out the AGP alias in the root `build.gradle.kts` and mark it `git update-index --skip-worktree` so it is never committed. Stream 0.1 removes the need for this and then drops this note; never use the trick while working on 0.1, which edits that file. Before rebasing onto 0.1, undo it: `git update-index --no-skip-worktree build.gradle.kts && git checkout -- build.gradle.kts`.
+- Cloud sandbox: no access to Binance/Bybit or dl.google.com; Maven Central sometimes answers 429 (wait 60s, retry). `-Ptm.skipAndroid=true` never resolves AGP or Google Maven (it uses `build.server.gradle.kts` as the root script, so keep its Kotlin plugin lines in sync with `build.gradle.kts`), so the cloud builds the server and pure-Kotlin modules as they are. Android code can only be checked by CI: read the Android job's result and its APK artifact.
+- Build flags: `-Ptm.skipAndroid=true` (no Android modules), `-Ptm.excludeRu=true` (drops `market:moex` and `server:exchange:moex`), `-Ptm.jdk=NN` (toolchain JDK for both server and Android modules).
 - Andrew's Windows PC has JDK 27 only: pass `-Ptm.jdk=27` (the `tm.kotlin-jvm` toolchain defaults to 21). In PowerShell, quote Gradle args: `"-Ptm.skipAndroid=true"`.
 - When something fails, re-run only the failing module/test, not the whole build.
 
