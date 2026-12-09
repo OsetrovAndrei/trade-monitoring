@@ -59,6 +59,7 @@ include(":server:instruments") // host: service-market
 include(":server:news") // host: service-workers
 
 include(":tools:architecture-tests")
+include(":tools:e2e")
 
 if (!excludeRu) {
     include(":server:exchange:moex")

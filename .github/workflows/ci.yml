@@ -43,6 +43,32 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+  e2e:
+    name: End-to-end (replay exchange, NATS, dev proxy)
+    runs-on: ubuntu-latest
+    needs: server
+    env:
+      EXCHANGES: replay
+      REPLAY_INTERVAL_MS: "20"
+      REPLAY_STEP_MS: "10000"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Start market, NATS and the dev proxy
+        run: docker compose up -d --build market proxy
+      - name: A WebSocket client gets ticks and candles through the proxy
+        run: ./gradlew -Ptm.skipAndroid=true :tools:e2e:run
+      - name: Service logs
+        if: failure()
+        run: docker compose logs --no-color market proxy nats
+      - name: Stop
+        if: always()
+        run: docker compose down -v
+
   images:
     name: Docker image (${{ matrix.service }})
     runs-on: ubuntu-latest
