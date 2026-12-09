@@ -1,12 +1,19 @@
 package app.trademonitoring.server.exchange.bybit
 
+import app.trademonitoring.contract.Candle
 import app.trademonitoring.contract.Tick
+import app.trademonitoring.core.model.Symbol
+import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.server.exchange.ExchangeAdapter
 import app.trademonitoring.server.exchange.Heartbeat
 import app.trademonitoring.server.exchange.StreamSpec
 import app.trademonitoring.server.exchange.StreamStatusRegistry
 import app.trademonitoring.server.exchange.tickStream
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import io.ktor.websocket.Frame
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -23,6 +30,8 @@ class BybitAdapter(
     private val client: HttpClient,
     private val url: String = "wss://stream.bybit.com/v5/public/spot",
     private val topicsPerConnection: Int = 100,
+    private val restUrl: String = "https://api.bybit.com",
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ExchangeAdapter {
     override val exchange = "BYBIT"
     override val status = StreamStatusRegistry()
@@ -42,5 +51,25 @@ class BybitAdapter(
             )
         }
         return client.tickStream(specs, status)
+    }
+
+    /** Closed candles from `GET /v5/market/kline` (1000 at most per call). `end` is inclusive there, `toMs` is not. */
+    override suspend fun candles(ticker: String, timeframe: Timeframe, fromMs: Long?, toMs: Long?, limit: Int): List<Candle> {
+        val response = client.get("$restUrl/v5/market/kline") {
+            parameter("category", "spot")
+            parameter("symbol", ticker.trim().uppercase())
+            parameter("interval", BybitMessages.interval(timeframe))
+            fromMs?.let { parameter("start", it) }
+            // Bybit wants `end` whenever `start` is given.
+            (toMs?.minus(1) ?: fromMs?.let { clock() })?.let { parameter("end", it) }
+            parameter("limit", limit.coerceIn(1, MAX_KLINES))
+        }
+        val body = response.bodyAsText()
+        check(response.status.isSuccess()) { "Bybit kline ${response.status}: ${body.take(200)}" }
+        return BybitMessages.parseKlines(body, Symbol.of(exchange, ticker.trim().uppercase()), timeframe, clock())
+    }
+
+    private companion object {
+        const val MAX_KLINES = 1000
     }
 }
