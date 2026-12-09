@@ -21,9 +21,11 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew -Ptm.skipAndroid=true build
+      - name: Build without the Russia-related modules
+        run: ./gradlew -Ptm.skipAndroid=true -Ptm.excludeRu=true build
 
   android:
-    name: Android (assembleDebug)
+    name: Android (assembleDebug + unit tests + APK)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,7 +34,14 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :app:assembleDebug
+      - run: ./gradlew assembleDebug testDebugUnitTest
+      - name: Build without the Russia-related modules
+        run: ./gradlew -Ptm.excludeRu=true assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
   images:
     name: Docker image (${{ matrix.service }})

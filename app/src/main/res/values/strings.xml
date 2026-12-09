@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Russian is the default language; English and Ukrainian are in values-en and values-uk. -->
 <resources>
     <string name="app_name">TradeMonitoring</string>
+    <string name="debug_menu_title">Меню отладки</string>
+    <string name="debug_menu_empty">Демо-экранов пока нет</string>
+    <string name="debug_demo_back">Назад</string>
 </resources>
