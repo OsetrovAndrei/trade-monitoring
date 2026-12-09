@@ -6,10 +6,18 @@ import app.trademonitoring.core.model.Timeframe
 import java.sql.Timestamp
 import javax.sql.DataSource
 
-/** Closed candles in the `core.candles` hypertable. Blocking JDBC: call it from `Dispatchers.IO`. */
-class CandleStore(private val dataSource: DataSource) {
+/** Closed candles of every symbol and timeframe. Implementations block: call them from `Dispatchers.IO`. */
+interface CandleStore {
     /** Stores closed candles; an already known one (same symbol, timeframe and open time) is overwritten. Open candles are ignored. */
-    fun upsert(candles: List<Candle>) {
+    fun upsert(candles: List<Candle>)
+
+    /** Up to [limit] newest candles that opened before [beforeMs] (all when null), oldest first. */
+    fun page(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int): List<Candle>
+}
+
+/** [CandleStore] over the `core.candles` hypertable. */
+class JdbcCandleStore(private val dataSource: DataSource) : CandleStore {
+    override fun upsert(candles: List<Candle>) {
         val closed = candles.filter { it.closed }
         if (closed.isEmpty()) return
         dataSource.connection.use { c ->
@@ -30,8 +38,7 @@ class CandleStore(private val dataSource: DataSource) {
         }
     }
 
-    /** Up to [limit] newest candles that opened before [beforeMs] (all when null), oldest first. */
-    fun page(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int): List<Candle> =
+    override fun page(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int): List<Candle> =
         dataSource.connection.use { c ->
             c.prepareStatement(PAGE).use { st ->
                 st.setString(1, symbol.value)
