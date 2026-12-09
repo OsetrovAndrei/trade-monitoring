@@ -1,5 +1,5 @@
 plugins {
-    id("tm.kotlin-jvm")
+    id("tm.kotlin-shared")
     alias(libs.plugins.kotlin.serialization)
 }
 
