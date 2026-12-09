@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "id": "cryptopanic:4821",
+      "title": "Bitcoin holds above $64,000",
+      "summary": "Spot volume rises as ETF inflows continue.",
+      "url": "https://example.com/news/4821",
+      "source": "CryptoPanic",
+      "language": "en",
+      "publishedAtMs": 1700000100000,
+      "symbols": [
+        "BINANCE:BTCUSDT"
+      ],
+      "countries": [
+        "US"
+      ],
+      "origin": "GLOBAL"
+    },
+    {
+      "id": "rss:77",
+      "title": "Apple представила новый чип",
+      "summary": null,
+      "url": "https://example.com/news/77",
+      "source": "Example RSS",
+      "language": "ru",
+      "publishedAtMs": 1700000000000,
+      "symbols": [
+        "FINNHUB:AAPL"
+      ],
+      "countries": [],
+      "origin": "RU"
+    }
+  ],
+  "nextBeforeMs": 1700000000000
+}

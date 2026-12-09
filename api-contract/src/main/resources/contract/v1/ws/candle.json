@@ -1,0 +1,14 @@
+{
+  "type": "candle",
+  "candle": {
+    "symbol": "BINANCE:BTCUSDT",
+    "timeframe": "1m",
+    "openTimeMs": 1700000040000,
+    "open": 64200.0,
+    "high": 64212.5,
+    "low": 64192.0,
+    "close": 64204.25,
+    "volume": 18.4,
+    "closed": false
+  }
+}
