@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workspace_default_title">Робоча область</string>
+    <string name="workspace_layout_action">Сітка</string>
+    <string name="workspace_layout_title">Розкладка сітки</string>
+    <string name="workspace_layout_slots">Вікон: %1$d</string>
+    <string name="workspace_slot_empty">Порожнє вікно</string>
+    <string name="workspace_slot_choose">Обрати інструмент</string>
+</resources>
