@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Пошук</string>
+    <string name="search_placeholder">Тікер або назва</string>
+    <string name="search_hint">Введіть тікер або назву, наприклад BTC чи Apple</string>
+    <string name="search_add_hint">Торкніться інструмента, щоб поставити його у вибраний слот</string>
+    <string name="search_loading">Шукаємо…</string>
+    <string name="search_empty">Нічого не знайдено за запитом «%1$s»</string>
+    <string name="search_error">Не вдалося виконати пошук</string>
+    <string name="search_retry">Повторити</string>
+    <string name="search_kind_crypto">Крипто</string>
+    <string name="search_kind_stock">Акція</string>
+    <string name="search_kind_xstock">xStock</string>
+    <string name="search_underlying">Акція: %1$s</string>
+    <string name="search_added_to_slot">%1$s додано до слота</string>
+    <string name="search_no_active_slot">Спершу виберіть слот на сітці</string>
+    <string name="search_demo_title">Пошук інструментів</string>
+</resources>
