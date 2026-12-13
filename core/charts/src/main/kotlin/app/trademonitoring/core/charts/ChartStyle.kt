@@ -22,6 +22,8 @@ data class ChartColors(
     val crosshairLabelBackground: Color,
     val crosshairLabelText: Color,
     val marker: Color,
+    /** Dashed level lines in indicator panes (RSI 30 and 70, MACD 0). */
+    val level: Color = grid,
     /** Opacity of the volume bars below the price plot. */
     val volumeAlpha: Float = 0.35f,
 )

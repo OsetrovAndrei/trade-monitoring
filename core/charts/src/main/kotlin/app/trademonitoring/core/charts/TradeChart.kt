@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trademonitoring.core.charts.scale.ChartCandle
 import app.trademonitoring.core.charts.scale.ChartCrosshair
+import app.trademonitoring.core.charts.scale.ChartLayout
 import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.charts.scale.NewsMarker
 import app.trademonitoring.core.charts.scale.PriceRange
@@ -40,6 +41,8 @@ import kotlin.math.roundToLong
 private val PRICE_AXIS_WIDTH = 64.dp
 private val TIME_AXIS_HEIGHT = 22.dp
 private val MARKER_HIT_RADIUS = 24.dp
+private val PANE_GAP = 6.dp
+private val PANE_INSET = 3.dp
 private const val MIN_VISIBLE_BARS = 8L
 
 /**
@@ -49,6 +52,10 @@ private const val MIN_VISIBLE_BARS = 8L
  * [cacheHistory] keeps the grid and every candle but the last in a layer that is redrawn only when the view, the scale or the
  * history changes, so a live tick costs a few primitives. Candles and bars only; only the last candle may change in place.
  * [showAxes] false drops the grid, the axes and their labels, and the plot fills the whole chart (for small slots).
+ *
+ * Indicators: [lines] are drawn over the price (moving averages) and fitted into the price scale; each of [panes] is a
+ * strip below the price on the same time axis (RSI, MACD). Their values follow the candles index by index, under the
+ * same rule as the candles: only the last value may change in place.
  *
  * Gestures: one finger pans, two fingers zoom, a long press then drag shows the crosshair, a tap on a marker
  * calls [onMarkerClick]. The visible range lives in [state]. The crosshair of the touch is reported to
@@ -67,6 +74,8 @@ fun TradeChart(
     markers: List<NewsMarker> = emptyList(),
     showVolume: Boolean = false,
     showAxes: Boolean = true,
+    lines: List<ChartLine> = emptyList(),
+    panes: List<ChartPane> = emptyList(),
     cacheHistory: Boolean = true,
     crosshair: ChartCrosshair? = null,
     onCrosshairChange: (ChartCrosshair?) -> Unit = {},
@@ -76,6 +85,7 @@ fun TradeChart(
     val density = LocalDensity.current
     val axisWidthPx = if (showAxes) with(density) { PRICE_AXIS_WIDTH.toPx() } else 0f
     val axisHeightPx = if (showAxes) with(density) { TIME_AXIS_HEIGHT.toPx() } else 0f
+    val paneGapPx = with(density) { PANE_GAP.toPx() }
     val textMeasurer = rememberTextMeasurer(cacheSize = 64)
     val labelStyle = remember(colors.axisText) { TextStyle(color = colors.axisText, fontSize = 10.sp) }
     val paths = remember { ChartPaths() }
@@ -85,7 +95,7 @@ fun TradeChart(
 
     val range = state.range ?: candles.defaultRange(intervalMs)
     val priceRange = range?.let { r ->
-        PriceRange.fit(candles, type, indices = candles.visibleIndices(r, intervalMs))
+        PriceRange.fit(candles, type, indices = candles.visibleIndices(r, intervalMs), lines = lines.map { it.values })
     }
 
     // The gesture handlers outlive a composition, so they read the latest values through these.
@@ -93,6 +103,7 @@ fun TradeChart(
     val latestRange by rememberUpdatedState(range)
     val latestPriceRange by rememberUpdatedState(priceRange)
     val latestShowVolume by rememberUpdatedState(showVolume)
+    val latestPaneCount by rememberUpdatedState(panes.size)
     val crosshairActive = remember { BooleanArray(1) } // true from a long press until the finger lifts
     val latestMarkers by rememberUpdatedState(markers)
     val latestOnCrosshair by rememberUpdatedState(onCrosshairChange)
@@ -127,7 +138,7 @@ fun TradeChart(
                     val time = TimeScale(r, plotWidth).timeAt(position.x.coerceIn(0f, plotWidth))
                     val snapped = data[data.nearestIndex(time)].timeMs
                     val pr = latestPriceRange
-                    val priceHeight = if (latestShowVolume) plotHeight * (1 - VOLUME_SHARE) else plotHeight
+                    val priceHeight = ChartLayout(plotHeight, latestShowVolume, latestPaneCount, paneGapPx).priceHeight
                     val price = if (pr != null && position.y in 0f..priceHeight) PriceScale(pr, priceHeight).priceAt(position.y) else null
                     val next = ChartCrosshair(snapped, price)
                     touchCrosshair = next
@@ -158,11 +169,13 @@ fun TradeChart(
                     val r = latestRange ?: return@detectTapGestures
                     val plotWidth = (size.width - axisWidthPx).coerceAtLeast(1f)
                     val plotHeight = (size.height - axisHeightPx).coerceAtLeast(1f)
+                    // Markers sit at the bottom of the main plot, above the panes.
+                    val mainHeight = ChartLayout(plotHeight, latestShowVolume, latestPaneCount, paneGapPx).mainHeight
                     val scale = TimeScale(r, plotWidth)
                     val hit = latestMarkers
                         .filter { it.timeMs in r.fromMs..r.toMs }
-                        .minByOrNull { hypot(scale.xOf(it.timeMs) - tap.x, plotHeight - inset - tap.y) }
-                    if (hit != null && hypot(scale.xOf(hit.timeMs) - tap.x, plotHeight - inset - tap.y) <= hitRadiusPx) {
+                        .minByOrNull { hypot(scale.xOf(it.timeMs) - tap.x, mainHeight - inset - tap.y) }
+                    if (hit != null && hypot(scale.xOf(hit.timeMs) - tap.x, mainHeight - inset - tap.y) <= hitRadiusPx) {
                         latestOnMarker(hit)
                     }
                 }
@@ -187,6 +200,10 @@ fun TradeChart(
             crosshair = touchCrosshair ?: crosshair,
             colors = colors,
             formatters = formatters,
+            lines = lines,
+            panes = panes,
+            paneGap = paneGapPx,
+            paneInset = with(density) { PANE_INSET.toPx() },
         )
         if (cacheHistory && frame.canCacheHistory()) {
             val key = frame.staticKey()
@@ -196,7 +213,7 @@ fun TradeChart(
                 // itself on the ViewLayer path (API 28), and the first dp.toPx() overflowed the stack. Record with a
                 // plain Density value instead.
                 historyLayer.record(Density(this.density, this.fontScale), layoutDirection, IntSize(size.width.roundToInt(), size.height.roundToInt())) {
-                    drawStatic(frame, textMeasurer, labelStyle)
+                    drawStatic(frame, paths, textMeasurer, labelStyle)
                 }
             }
             drawLayer(historyLayer)

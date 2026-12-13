@@ -71,6 +71,17 @@ data class ChartColors(
     val areaTop: Color,
     val areaBottom: Color,
     val grid: Color,
+    /** Indicator lines over the price: the simple and the exponential moving average. */
+    val ma: Color,
+    val ema: Color,
+    /** The RSI line and its 30-70 band. */
+    val rsi: Color,
+    val rsiBand: Color,
+    /** The MACD line and its signal line; the histogram uses the market fills. */
+    val macd: Color,
+    val macdSignal: Color,
+    /** Dashed level lines in indicator panes (RSI 30 and 70, MACD 0). */
+    val level: Color,
 )
 
 @Immutable

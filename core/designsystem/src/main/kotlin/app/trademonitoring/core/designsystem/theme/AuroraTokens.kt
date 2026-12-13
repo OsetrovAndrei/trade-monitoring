@@ -50,6 +50,13 @@ val AuroraTokens: ThemeTokens = ThemeTokens(
             areaTop = rgba(94, 230, 200, 0.35f),
             areaBottom = rgba(94, 230, 200, 0f),
             grid = white(0.06f),
+            ma = Color(0xFFFFB547),
+            ema = Color(0xFF6AA8FF),
+            rsi = Color(0xFFC9A7FF),
+            rsiBand = rgba(201, 167, 255, 0.06f),
+            macd = Color(0xFF6AA8FF),
+            macdSignal = Color(0xFFFFB547),
+            level = white(0.16f),
         ),
         surface = SurfaceColors(
             hover = white(0.08f),

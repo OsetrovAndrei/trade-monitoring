@@ -10,5 +10,6 @@
     <string name="charts_demo_axes">Axes</string>
     <string name="charts_demo_ticks">Ticks</string>
     <string name="charts_demo_cache">Cache</string>
+    <string name="charts_demo_indicators">Indicators</string>
     <string name="charts_demo_work_stats">Drawing one chart: %1$.2f ms · data update per tick: %2$.2f ms</string>
 </resources>
