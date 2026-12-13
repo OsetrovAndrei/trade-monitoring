@@ -16,6 +16,9 @@ abstract class NavigationBindingsModule {
     @Multibinds
     abstract fun debugDemos(): Set<DebugDemo>
 
+    @Multibinds
+    abstract fun topLevelDestinations(): Set<TopLevelDestination>
+
     @BindsOptionalOf
     abstract fun startDestination(): StartDestination
 

@@ -1,13 +1,16 @@
 package app.trademonitoring.android
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -15,9 +18,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.trademonitoring.core.designsystem.components.TmBottomBar
+import app.trademonitoring.core.designsystem.components.TmNavItem
 import app.trademonitoring.core.navigation.DEFAULT_THEME_ID
 import app.trademonitoring.core.navigation.DebugDemoKey
 import app.trademonitoring.core.navigation.DebugMenuKey
+import app.trademonitoring.core.navigation.LocalNavigator
+import app.trademonitoring.core.navigation.Navigator
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -43,21 +50,57 @@ fun AppShell(bindings: AppShellBindings) {
 private fun Navigation(bindings: AppShellBindings) {
     val backStack = rememberNavBackStack(bindings.startDestination?.key ?: DebugMenuKey)
     val demosById = remember(bindings) { bindings.demos.associateBy { it.id } }
-    NavDisplay(
-        backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        entryProvider = entryProvider<NavKey> {
-            entry<DebugMenuKey> {
-                DebugMenuScreen(demos = bindings.demos.sortedBy { it.id }, onOpen = { backStack.add(DebugDemoKey(it.id)) })
+    val tabs = bindings.topLevel
+    val navigator = remember(backStack, tabs) {
+        object : Navigator {
+            override fun navigateTo(key: NavKey) {
+                if (tabs.any { it.key == key }) {
+                    backStack.clear()
+                    backStack.add(key)
+                } else {
+                    backStack.add(key)
+                }
             }
-            entry<DebugDemoKey> { key ->
-                DebugDemoScreen(demo = demosById[key.id], onBack = { backStack.removeLastOrNull() })
+
+            override fun back() {
+                backStack.removeLastOrNull()
             }
-            bindings.entries.forEach { it.install(this) }
-        },
-    )
+        }
+    }
+    val current = backStack.lastOrNull()
+    Column(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalNavigator provides navigator) {
+            NavDisplay(
+                modifier = Modifier.weight(1f),
+                backStack = backStack,
+                onBack = { backStack.removeLastOrNull() },
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = entryProvider<NavKey> {
+                    entry<DebugMenuKey> {
+                        DebugMenuScreen(demos = bindings.demos.sortedBy { it.id }, onOpen = { backStack.add(DebugDemoKey(it.id)) })
+                    }
+                    entry<DebugDemoKey> { key ->
+                        DebugDemoScreen(demo = demosById[key.id], onBack = { backStack.removeLastOrNull() })
+                    }
+                    bindings.entries.forEach { it.install(this) }
+                },
+            )
+        }
+        // The bar shows on the screens that are tabs; opening a tab replaces the back stack.
+        if (tabs.size > 1 && tabs.any { it.key == current }) {
+            TmBottomBar(
+                tabs.map { tab ->
+                    TmNavItem(
+                        label = stringResource(tab.labelRes),
+                        selected = tab.key == current,
+                        onClick = { navigator.navigateTo(tab.key) },
+                        icon = tab.icon,
+                    )
+                },
+            )
+        }
+    }
 }
