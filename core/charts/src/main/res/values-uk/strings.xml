@@ -10,5 +10,6 @@
     <string name="charts_demo_axes">Осі</string>
     <string name="charts_demo_ticks">Тіки</string>
     <string name="charts_demo_cache">Кеш</string>
+    <string name="charts_demo_indicators">Індикатори</string>
     <string name="charts_demo_work_stats">Малювання одного графіка: %1$.2f мс · оновлення даних за тік: %2$.2f мс</string>
 </resources>

@@ -22,6 +22,8 @@ If the canvas and these files disagree, the canvas wins and this folder is updat
 | `accent.switchOn` | `#2fbf9f` | Switch track when on |
 | `market.up` / `down` / `neutral` | `#3ddc97` / `#ff5d73` / `#8b97a8` | Price change, candles, news tone dot |
 | `chart.*` | line `#5ee6c8`, area gradient 35 % to 0 %, grid white 6 % | Line charts. Volume bars use `market.upFill` / `downFill` (22 %) |
+| `chart.ma` / `ema` / `rsi` | `#ffb547` / `#6aa8ff` / `#c9a7ff` | Indicator lines (MA 10, EMA 21, RSI 14). MACD line `chart.macd` `#6aa8ff`, signal `chart.macdSignal` `#ffb547`, histogram `market.upFill` / `downFill` |
+| `chart.rsiBand` / `level` | RSI at 6 % / white 16 % | RSI 30–70 band; dashed level lines in indicator panes (RSI 30/70, MACD 0) |
 | `surface.*` | white or black at low alpha, see JSON | Hover, selected chip, card, inset track, input, divider, scrim, sheet |
 
 Accent alternatives shown on the canvas (a future user setting): `#5ee6c8`, `#6aa8ff`, `#ffb547`, `#ff7a8a`.

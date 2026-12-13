@@ -37,7 +37,14 @@
           "line": "#5ee6c8",
           "areaTop": "rgba(94,230,200,0.35)",
           "areaBottom": "rgba(94,230,200,0)",
-          "grid": "rgba(255,255,255,0.06)"
+          "grid": "rgba(255,255,255,0.06)",
+          "ma": "#ffb547",
+          "ema": "#6aa8ff",
+          "rsi": "#c9a7ff",
+          "rsiBand": "rgba(201,167,255,0.06)",
+          "macd": "#6aa8ff",
+          "macdSignal": "#ffb547",
+          "level": "rgba(255,255,255,0.16)"
         },
         "surface": {
           "hover": "rgba(255,255,255,0.08)",
