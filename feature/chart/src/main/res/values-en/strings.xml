@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_demo_title">Chart slot</string>
+    <string name="chart_slot_empty">Choose an instrument</string>
+    <string name="chart_slot_pick">Choose</string>
+    <string name="chart_slot_no_symbol">Empty slot</string>
+    <string name="chart_slot_loading">Loading…</string>
+    <string name="chart_slot_error">No data: the server is unreachable</string>
+    <string name="chart_slot_retry">Retry</string>
+    <string name="chart_slot_offline">offline</string>
+    <string name="chart_slot_menu">Slot settings</string>
+    <string name="chart_slot_change_instrument">Change instrument</string>
+    <string name="chart_slot_section_timeframe">Timeframe</string>
+    <string name="chart_slot_section_type">Chart type</string>
+    <string name="chart_slot_section_indicators">Indicators</string>
+    <string name="chart_slot_fullscreen">Full screen</string>
+    <string name="chart_slot_exit_fullscreen">Exit full screen</string>
+    <string name="chart_type_candles">Candles</string>
+    <string name="chart_type_bars">Bars</string>
+    <string name="chart_type_line">Line</string>
+    <string name="chart_type_area">Area</string>
+    <string name="chart_tf_1m">1m</string>
+    <string name="chart_tf_5m">5m</string>
+    <string name="chart_tf_15m">15m</string>
+    <string name="chart_tf_1h">1h</string>
+    <string name="chart_tf_4h">4h</string>
+    <string name="chart_tf_1d">1D</string>
+    <string name="chart_indicator_sma">MA %1$d</string>
+    <string name="chart_indicator_ema">EMA %1$d</string>
+    <string name="chart_indicator_rsi">RSI %1$d</string>
+    <string name="chart_indicator_macd">MACD %1$d %2$d %3$d</string>
+</resources>
