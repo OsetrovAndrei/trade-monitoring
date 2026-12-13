@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The app shell's binding points. A module contributes through Hilt from its own module and `app` is never edited:
  *
- * - [NavEntryContribution] and [DebugDemo]: `@Provides @IntoSet` (collections, may be empty).
+ * - [NavEntryContribution], [DebugDemo] and [TopLevelDestination]: `@Provides @IntoSet` (collections, may be empty).
  * - [StartDestination], [ThemeWrapper] and [SelectedTheme]: `@Binds` or `@Provides` of a single value;
  *   they are optional (`@BindsOptionalOf`) and the shell has defaults.
  *
@@ -42,3 +42,15 @@ fun interface SelectedTheme {
 }
 
 const val DEFAULT_THEME_ID = "aurora"
+
+/**
+ * A tab of the shell's bottom bar. Each feature contributes its own; the shell sorts them by [order] and shows the bar
+ * while a top-level screen is open. Opening a tab replaces the back stack, so back from a tab leaves the app.
+ */
+class TopLevelDestination(
+    val key: NavKey,
+    /** Position in the bar, left to right. */
+    val order: Int,
+    @StringRes val labelRes: Int,
+    val icon: @Composable () -> Unit,
+)
