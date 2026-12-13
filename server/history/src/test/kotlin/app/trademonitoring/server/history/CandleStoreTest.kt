@@ -19,11 +19,11 @@ class CandleStoreTest {
     private fun candle(i: Int, close: Double = 10.0 + i, closed: Boolean = true, symbol: Symbol = btc) =
         Candle(symbol, Timeframe.M1, i * 60_000L, 10.0, 12.0, 9.0, close, 1.5, closed)
 
-    private fun withStore(block: (CandleStore) -> Unit) {
+    private fun withStore(block: (JdbcCandleStore) -> Unit) {
         val config = TestDatabase.newConfig("history")
         createDataSource(config).use { ds ->
             migrate(ds, config.schema, MIGRATIONS, "history")
-            block(CandleStore(ds))
+            block(JdbcCandleStore(ds))
         }
     }
 

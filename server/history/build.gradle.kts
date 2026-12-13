@@ -10,5 +10,6 @@ dependencies {
     implementation(libs.logback.classic)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.server.test.host)
     testImplementation(testFixtures(project(":server:platform")))
 }
