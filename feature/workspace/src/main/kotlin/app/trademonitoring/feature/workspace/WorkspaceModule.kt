@@ -2,9 +2,11 @@ package app.trademonitoring.feature.workspace
 
 import app.trademonitoring.core.navigation.NavEntryContribution
 import app.trademonitoring.core.navigation.StartDestination
+import app.trademonitoring.core.navigation.TopLevelDestination
 import app.trademonitoring.core.navigation.WorkspaceKey
 import app.trademonitoring.core.ui.InstrumentPicker
 import app.trademonitoring.core.ui.SlotContent
+import androidx.compose.material3.Text
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -27,4 +29,14 @@ object WorkspaceModule {
 
     @Provides
     fun startDestination(): StartDestination = StartDestination(WorkspaceKey)
+
+    /** The "Charts" tab of the bottom bar, first from the left. */
+    @Provides
+    @IntoSet
+    fun workspaceTab(): TopLevelDestination = TopLevelDestination(
+        key = WorkspaceKey,
+        order = 0,
+        labelRes = R.string.workspace_tab,
+        icon = { Text("▦") },
+    )
 }

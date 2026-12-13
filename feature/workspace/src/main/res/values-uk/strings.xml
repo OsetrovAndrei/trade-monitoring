@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="workspace_default_title">Робоча область</string>
+    <string name="workspace_tab">Графіки</string>
     <string name="workspace_layout_action">Сітка</string>
     <string name="workspace_layout_title">Розкладка сітки</string>
     <string name="workspace_layout_slots">Вікон: %1$d</string>

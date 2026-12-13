@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="workspace_default_title">Workspace</string>
+    <string name="workspace_tab">Charts</string>
     <string name="workspace_layout_action">Grid</string>
     <string name="workspace_layout_title">Grid layout</string>
     <string name="workspace_layout_slots">Slots: %1$d</string>

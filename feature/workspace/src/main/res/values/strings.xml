@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="workspace_default_title">Рабочая область</string>
+    <string name="workspace_tab">Графики</string>
     <string name="workspace_layout_action">Сетка</string>
     <string name="workspace_layout_title">Раскладка сетки</string>
     <string name="workspace_layout_slots">Окон: %1$d</string>
