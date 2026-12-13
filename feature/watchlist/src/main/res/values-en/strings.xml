@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watchlist_title">Watchlists</string>
+    <string name="watchlist_default_name">Main</string>
+    <string name="watchlist_new_list">New list</string>
+    <string name="watchlist_name_placeholder">List name</string>
+    <string name="watchlist_create">Create</string>
+    <string name="watchlist_add_symbol">Add instrument</string>
+    <string name="watchlist_delete_list">Delete list</string>
+    <string name="watchlist_remove">Remove</string>
+    <string name="watchlist_no_lists">No lists yet. Tap “New list” or add an instrument.</string>
+    <string name="watchlist_empty">This list is empty</string>
+    <string name="watchlist_no_price">—</string>
+    <string name="watchlist_added_to_slot">%1$s added to the slot</string>
+    <string name="watchlist_no_active_slot">Select a slot on the grid first</string>
+    <string name="watchlist_demo_title">Watchlists</string>
+</resources>

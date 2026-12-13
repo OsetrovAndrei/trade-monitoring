@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watchlist_title">Списки</string>
+    <string name="watchlist_default_name">Основний</string>
+    <string name="watchlist_new_list">Новий список</string>
+    <string name="watchlist_name_placeholder">Назва списку</string>
+    <string name="watchlist_create">Створити</string>
+    <string name="watchlist_add_symbol">Додати інструмент</string>
+    <string name="watchlist_delete_list">Видалити список</string>
+    <string name="watchlist_remove">Прибрати</string>
+    <string name="watchlist_no_lists">Списків поки немає. Натисніть «Новий список» або додайте інструмент.</string>
+    <string name="watchlist_empty">У цьому списку поки порожньо</string>
+    <string name="watchlist_no_price">—</string>
+    <string name="watchlist_added_to_slot">%1$s додано до слота</string>
+    <string name="watchlist_no_active_slot">Спершу виберіть слот на сітці</string>
+    <string name="watchlist_demo_title">Списки спостереження</string>
+</resources>
