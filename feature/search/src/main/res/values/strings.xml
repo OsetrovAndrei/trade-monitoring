@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Поиск</string>
+    <string name="search_placeholder">Тикер или название</string>
+    <string name="search_hint">Введите тикер или название, например BTC или Apple</string>
+    <string name="search_add_hint">Нажмите на инструмент, чтобы поставить его в выбранный слот</string>
+    <string name="search_loading">Ищем…</string>
+    <string name="search_empty">Ничего не найдено по запросу «%1$s»</string>
+    <string name="search_error">Не удалось выполнить поиск</string>
+    <string name="search_retry">Повторить</string>
+    <string name="search_kind_crypto">Крипто</string>
+    <string name="search_kind_stock">Акция</string>
+    <string name="search_kind_xstock">xStock</string>
+    <string name="search_underlying">Акция: %1$s</string>
+    <string name="search_added_to_slot">%1$s добавлен в слот</string>
+    <string name="search_no_active_slot">Сначала выберите слот на сетке</string>
+    <string name="search_demo_title">Поиск инструментов</string>
+</resources>

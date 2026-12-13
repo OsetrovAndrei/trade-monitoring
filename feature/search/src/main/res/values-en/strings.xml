@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Search</string>
+    <string name="search_placeholder">Ticker or name</string>
+    <string name="search_hint">Type a ticker or a name, for example BTC or Apple</string>
+    <string name="search_add_hint">Tap an instrument to put it in the selected slot</string>
+    <string name="search_loading">Searching…</string>
+    <string name="search_empty">Nothing found for “%1$s”</string>
+    <string name="search_error">Search failed</string>
+    <string name="search_retry">Retry</string>
+    <string name="search_kind_crypto">Crypto</string>
+    <string name="search_kind_stock">Stock</string>
+    <string name="search_kind_xstock">xStock</string>
+    <string name="search_underlying">Stock: %1$s</string>
+    <string name="search_added_to_slot">%1$s added to the slot</string>
+    <string name="search_no_active_slot">Select a slot on the grid first</string>
+    <string name="search_demo_title">Instrument search</string>
+</resources>
