@@ -1,0 +1,187 @@
+package app.trademonitoring.feature.watchlist
+
+import app.trademonitoring.contract.Candle
+import app.trademonitoring.contract.CandleHistoryResponse
+import app.trademonitoring.contract.InstrumentSearchResponse
+import app.trademonitoring.contract.NewsFeedResponse
+import app.trademonitoring.core.common.Result
+import app.trademonitoring.core.domain.watchlist.Watchlist
+import app.trademonitoring.core.domain.workspace.Layout
+import app.trademonitoring.core.model.Symbol
+import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.network.MarketApi
+import app.trademonitoring.core.testing.FakeMarketApi
+import app.trademonitoring.core.testing.FakeWatchlistRepository
+import app.trademonitoring.core.testing.FakeWorkspaceRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+private val BTC = Symbol("BINANCE:BTCUSDT")
+private val ETH = Symbol("BINANCE:ETHUSDT")
+
+private fun candle(symbol: Symbol, open: Double, close: Double) =
+    Candle(symbol, Timeframe.D1, 0, open, maxOf(open, close), minOf(open, close), close, 1.0, closed = false)
+
+class QuoteTest {
+    @Test
+    fun `the quote is the newest candle's close against its open`() {
+        val quote = assertNotNull(quoteFrom(listOf(candle(BTC, 90.0, 95.0), candle(BTC, 100.0, 110.0))))
+        assertEquals(110.0, quote.price)
+        assertEquals(10.0, quote.changePercent, 1e-9)
+    }
+
+    @Test
+    fun `no candles or a zero open gives no quote`() {
+        assertNull(quoteFrom(emptyList()))
+        assertNull(quoteFrom(listOf(candle(BTC, 0.0, 5.0))))
+    }
+
+    private class CandleApi(val bySymbol: Map<Symbol, Double?>) : MarketApi {
+        private val fixtures = FakeMarketApi()
+        var calls = 0
+
+        override suspend fun candles(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int?): Result<CandleHistoryResponse> {
+            calls++
+            val close = bySymbol[symbol] ?: return Result.Failure(java.io.IOException("down"))
+            return Result.Success(CandleHistoryResponse(listOf(candle(symbol, 100.0, close))))
+        }
+
+        override suspend fun searchInstruments(query: String, limit: Int?) = fixtures.searchInstruments(query, limit)
+        override suspend fun instruments(symbols: List<Symbol>) = fixtures.instruments(symbols)
+        override suspend fun news(symbols: List<Symbol>, sources: List<String>, languages: List<String>, beforeMs: Long?, limit: Int?): Result<NewsFeedResponse> =
+            fixtures.news(symbols, sources, languages, beforeMs, limit)
+    }
+
+    @Test
+    fun `a failed symbol is absent and a later success fills it in`() = runTest {
+        val api = CandleApi(mapOf(BTC to 120.0, ETH to null))
+        val emitted = RestQuoteSource(api, refreshMs = 1_000).quotes(listOf(BTC, ETH)).take(1).toList()
+        assertEquals(setOf(BTC), emitted.single().keys)
+        assertEquals(20.0, emitted.single().getValue(BTC).changePercent, 1e-9)
+    }
+
+    @Test
+    fun `no symbols emits an empty map once without polling`() = runTest {
+        val api = CandleApi(emptyMap())
+        val emitted = RestQuoteSource(api).quotes(emptyList()).toList()
+        assertEquals(listOf(emptyMap()), emitted)
+        assertEquals(0, api.calls)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WatchlistViewModelTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val lists = FakeWatchlistRepository()
+    private val workspaces = FakeWorkspaceRepository()
+    private val prices = MutableStateFlow(mapOf(BTC to Quote(100.0, 1.5)))
+    private val requested = mutableListOf<List<Symbol>>()
+    private val source = QuoteSource { symbols -> requested += symbols; prices.map { it.filterKeys(symbols::contains) } }
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun vm() = WatchlistViewModel(lists, workspaces, source, picker = null)
+
+    @Test
+    fun `before the database answers the state is not loaded, then empty`() = runTest(dispatcher) {
+        val vm = vm()
+        assertEquals(false, vm.state.value.loaded)
+        backgroundScope.launch { vm.state.collect {} }
+        assertEquals(true, vm.state.value.loaded)
+        assertEquals(emptyList(), vm.state.value.lists)
+    }
+
+    @Test
+    fun `adding a symbol with no list creates the default one and shows the price`() = runTest(dispatcher) {
+        val vm = vm()
+        backgroundScope.launch { vm.state.collect {} }
+        vm.onAddSymbol(BTC, defaultName = "Main")
+        val state = vm.state.value
+        assertEquals(listOf("Main"), state.lists.map { it.name })
+        assertEquals(listOf(QuoteRow(BTC, Quote(100.0, 1.5))), state.rows)
+    }
+
+    @Test
+    fun `a symbol without a price yet has no quote`() = runTest(dispatcher) {
+        val id = lists.createWatchlist("Crypto")
+        lists.addSymbol(id, ETH)
+        val vm = vm()
+        backgroundScope.launch { vm.state.collect {} }
+        assertEquals(listOf(QuoteRow(ETH, null)), vm.state.value.rows)
+    }
+
+    @Test
+    fun `selecting a list shows its symbols and only its symbols are priced`() = runTest(dispatcher) {
+        val a = lists.createWatchlist("A")
+        val b = lists.createWatchlist("B")
+        lists.addSymbol(a, BTC)
+        lists.addSymbol(b, ETH)
+        val vm = vm()
+        backgroundScope.launch { vm.state.collect {} }
+        assertEquals(a, vm.state.value.selectedId)
+        vm.onSelectList(b)
+        assertEquals(b, vm.state.value.selectedId)
+        assertEquals(listOf(ETH), vm.state.value.rows.map { it.symbol })
+        assertEquals(listOf(listOf(BTC), listOf(ETH)), requested.filter { it.isNotEmpty() })
+    }
+
+    @Test
+    fun `removing a symbol and deleting a list`() = runTest(dispatcher) {
+        val a = lists.createWatchlist("A")
+        val b = lists.createWatchlist("B")
+        lists.addSymbol(a, BTC)
+        lists.addSymbol(a, ETH)
+        val vm = vm()
+        backgroundScope.launch { vm.state.collect {} }
+        vm.onRemoveSymbol(BTC)
+        assertEquals(listOf(ETH), vm.state.value.rows.map { it.symbol })
+        vm.onDeleteList(a)
+        assertEquals(listOf(b), vm.state.value.lists.map { it.id })
+        assertEquals(b, vm.state.value.selectedId)
+    }
+
+    @Test
+    fun `a blank list name creates nothing`() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onCreateList("   ")
+        assertEquals(emptyList<Watchlist>(), lists.watchlists.first())
+        vm.onCreateList(" Tech ")
+        assertEquals(listOf("Tech"), lists.watchlists.first().map { it.name })
+    }
+
+    @Test
+    fun `add to slot writes the active slot or says there is none`() = runTest(dispatcher) {
+        val workspaceId = workspaces.createWorkspace("Main", Layout.TWO)
+        workspaces.setActiveWorkspace(workspaceId)
+        val vm = vm()
+        backgroundScope.launch { vm.state.collect {} }
+
+        vm.onAddToSlot(BTC)
+        assertEquals(WatchlistNotice.NoActiveSlot, vm.state.value.notice)
+
+        workspaces.setActiveSlot(1)
+        vm.onAddToSlot(BTC)
+        assertEquals(WatchlistNotice.AddedToSlot(BTC), vm.state.value.notice)
+        assertEquals(BTC, workspaces.workspaces.first().single().slots[1].symbol)
+    }
+}
