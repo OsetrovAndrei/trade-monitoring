@@ -5,17 +5,27 @@ import app.trademonitoring.contract.Candle
 import app.trademonitoring.core.common.getOrNull
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.network.LiveMarket
 import app.trademonitoring.core.network.MarketApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.flow.scan
 
 /** The last price of a symbol and its change since the open of the current day, in percent. */
 @Immutable
-data class Quote(val price: Double, val changePercent: Double)
+data class Quote(val price: Double, val changePercent: Double, val dayOpen: Double = price / (1 + changePercent / 100.0)) {
+    /** The same day with a newer [newPrice]: the open stays, the change follows the price. */
+    fun withPrice(newPrice: Double): Quote =
+        if (dayOpen == 0.0) copy(price = newPrice) else Quote(newPrice, (newPrice - dayOpen) / dayOpen * 100.0, dayOpen)
+}
 
 /** Where the watchlist gets prices. A live source can replace the REST one without touching the screen. */
 fun interface QuoteSource {
@@ -27,7 +37,7 @@ fun interface QuoteSource {
 internal fun quoteFrom(candles: List<Candle>): Quote? {
     val today = candles.lastOrNull() ?: return null
     if (today.open == 0.0) return null
-    return Quote(price = today.close, changePercent = (today.close - today.open) / today.open * 100.0)
+    return Quote(price = today.close, changePercent = (today.close - today.open) / today.open * 100.0, dayOpen = today.open)
 }
 
 /**
@@ -59,5 +69,32 @@ class RestQuoteSource(
 
     companion object {
         const val DEFAULT_REFRESH_MS = 15_000L
+    }
+}
+
+/**
+ * Live prices: the REST quotes give the day's open, and ticks from the WebSocket move the price (and with it the day
+ * change) between refreshes. Ticks are sampled every [throttleMs], so a busy symbol redraws the list a few times a second.
+ * The connection runs only while this flow is collected (see `LiveMarket`).
+ */
+class LiveQuoteSource(
+    private val base: QuoteSource,
+    private val live: LiveMarket,
+    private val throttleMs: Long = DEFAULT_THROTTLE_MS,
+) : QuoteSource {
+    @OptIn(FlowPreview::class)
+    override fun quotes(symbols: List<Symbol>): Flow<Map<Symbol, Quote>> {
+        if (symbols.isEmpty()) return base.quotes(symbols)
+        val prices = live.tickUpdates(symbols)
+            .scan(emptyMap<Symbol, Double>()) { acc, tick -> acc + (tick.symbol to tick.price) }
+            .sample(throttleMs)
+            .onStart { emit(emptyMap()) }
+        return combine(base.quotes(symbols), prices) { quotes, ticks ->
+            quotes.mapValues { (symbol, quote) -> ticks[symbol]?.let(quote::withPrice) ?: quote }
+        }
+    }
+
+    companion object {
+        const val DEFAULT_THROTTLE_MS = 500L
     }
 }

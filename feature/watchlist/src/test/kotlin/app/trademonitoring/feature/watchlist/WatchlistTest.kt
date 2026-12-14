@@ -10,6 +10,8 @@ import app.trademonitoring.core.domain.workspace.Layout
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.core.network.MarketApi
+import app.trademonitoring.contract.Tick
+import app.trademonitoring.core.testing.FakeLiveMarket
 import app.trademonitoring.core.testing.FakeMarketApi
 import app.trademonitoring.core.testing.FakeWatchlistRepository
 import app.trademonitoring.core.testing.FakeWorkspaceRepository
@@ -74,6 +76,7 @@ class QuoteTest {
         val emitted = RestQuoteSource(api, refreshMs = 1_000).quotes(listOf(BTC, ETH)).take(1).toList()
         assertEquals(setOf(BTC), emitted.single().keys)
         assertEquals(20.0, emitted.single().getValue(BTC).changePercent, 1e-9)
+        assertEquals(100.0, emitted.single().getValue(BTC).dayOpen)
     }
 
     @Test
@@ -82,6 +85,33 @@ class QuoteTest {
         val emitted = RestQuoteSource(api).quotes(emptyList()).toList()
         assertEquals(listOf(emptyMap()), emitted)
         assertEquals(0, api.calls)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiveQuoteSourceTest {
+    private val live = FakeLiveMarket()
+    private val base = QuoteSource { MutableStateFlow(mapOf(BTC to Quote(100.0, 10.0))) }
+
+    @Test
+    fun `without ticks the REST quotes pass through`() = runTest {
+        val result = LiveQuoteSource(base, live, throttleMs = 100).quotes(listOf(BTC)).first()
+        assertEquals(Quote(100.0, 10.0), result.getValue(BTC))
+    }
+
+    @Test
+    fun `a tick moves the price and the day change keeps the day's open`() = runTest(UnconfinedTestDispatcher()) {
+        val seen = mutableListOf<Quote?>()
+        val job = backgroundScope.launch { LiveQuoteSource(base, live, throttleMs = 100).quotes(listOf(BTC)).collect { seen += it[BTC] } }
+        live.send(Tick(BTC, 99.0, 1.0, 0))
+        live.send(Tick(ETH, 5.0, 1.0, 0))
+        testScheduler.advanceTimeBy(150)
+        job.cancel()
+        val last = assertNotNull(seen.last())
+        // The open was 100 / 1.10 = 90.909..., so 99 is +8.9% on the day.
+        assertEquals(99.0, last.price)
+        assertEquals((99.0 - 100.0 / 1.1) / (100.0 / 1.1) * 100, last.changePercent, 1e-9)
+        assertEquals(0, live.tickCollectors)
     }
 }
 
