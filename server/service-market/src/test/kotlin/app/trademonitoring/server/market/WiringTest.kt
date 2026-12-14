@@ -79,11 +79,12 @@ class WiringTest {
     }
 
     private class CandleAdapter(val candles: List<Candle>? = null) : ExchangeAdapter {
+        var askedLimit = 0
         override val exchange = "FAKE"
         override val status = StreamStatusRegistry()
         override fun trades(tickers: Collection<String>): Flow<app.trademonitoring.contract.Tick> = emptyFlow()
         override suspend fun candles(ticker: String, timeframe: Timeframe, fromMs: Long?, toMs: Long?, limit: Int): List<Candle> =
-            candles ?: super.candles(ticker, timeframe, fromMs, toMs, limit)
+            candles?.also { askedLimit = limit } ?: super.candles(ticker, timeframe, fromMs, toMs, limit)
     }
 
     private fun candle(openMs: Long, closed: Boolean) =
@@ -124,6 +125,15 @@ class WiringTest {
         val adapter = CandleAdapter((1L..5).map { candle(it * 60_000, true) })
         val reply = request(adapter, BackfillRequest("r2", Symbol("FAKE:BTC"), Timeframe.M1, limit = 2))
         assertEquals(listOf(240_000L, 300_000L), reply.candles.map { it.openTimeMs })
+    }
+
+    @Test
+    fun `backfill asks for one extra candle to cover the forming one when there is no upper bound`() {
+        val adapter = CandleAdapter(listOf(candle(60_000, true)))
+        request(adapter, BackfillRequest("r5", Symbol("FAKE:BTC"), Timeframe.M1, limit = 10))
+        assertEquals(11, adapter.askedLimit)
+        request(adapter, BackfillRequest("r6", Symbol("FAKE:BTC"), Timeframe.M1, toMs = 600_000, limit = 10))
+        assertEquals(10, adapter.askedLimit)
     }
 
     @Test

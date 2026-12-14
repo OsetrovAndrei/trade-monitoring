@@ -40,7 +40,9 @@ private suspend fun answer(request: BackfillRequest, adapter: ExchangeAdapter?):
     if (adapter == null) return BackfillReply(request.requestId, error = "exchange ${request.symbol.exchange} is not running")
     val limit = request.limit.coerceIn(1, MAX_BACKFILL_CANDLES)
     return try {
-        val candles = adapter.candles(request.symbol.ticker, request.timeframe, request.fromMs, request.toMs, limit)
+        // Without an upper bound the venue's newest candle is still forming and is dropped below, so ask for one extra.
+        val ask = if (request.toMs == null) limit + 1 else limit
+        val candles = adapter.candles(request.symbol.ticker, request.timeframe, request.fromMs, request.toMs, ask)
             .filter { it.closed }
             .sortedBy { it.openTimeMs }
             .takeLast(limit)

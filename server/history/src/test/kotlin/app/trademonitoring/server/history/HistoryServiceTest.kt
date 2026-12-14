@@ -83,10 +83,26 @@ class HistoryServiceTest {
         val svc = HistoryService(FakeStore(), exchange) { now }
         val page = svc.page(BTC, TF, null, 10)
         assertEquals((95L..99).toList(), page.candles.minutes())
-        assertNull(page.nextBeforeMs)
+        assertEquals(95L * 60_000, page.nextBeforeMs) // a short page is not proof of the end
+        assertNull(svc.page(BTC, TF, 95L * 60_000, 10).nextBeforeMs)
         val calls = exchange.calls.size
         assertNull(svc.page(BTC, TF, 95L * 60_000, 10).nextBeforeMs)
         assertEquals(calls, exchange.calls.size)
+    }
+
+    @Test
+    fun `a page one short because the forming candle was dropped still pages deeper`() = runTest {
+        val exchange = object : BackfillClient {
+            override suspend fun fetch(symbol: Symbol, timeframe: Timeframe, fromMs: Long?, toMs: Long?, limit: Int): BackfillReply {
+                val all = (0L until 100).map(::k).filter { toMs == null || it.openTimeMs < toMs }
+                return BackfillReply("r", all.takeLast(if (toMs == null) limit - 1 else limit))
+            }
+        }
+        val svc = HistoryService(FakeStore(), exchange) { now }
+        val first = svc.page(BTC, TF, null, 10)
+        assertEquals((91L..99).toList(), first.candles.minutes())
+        val second = svc.page(BTC, TF, first.nextBeforeMs, 10)
+        assertEquals((81L..90).toList(), second.candles.minutes())
     }
 
     @Test
