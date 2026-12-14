@@ -6,9 +6,12 @@ import app.trademonitoring.core.common.SingleAppDispatchers
 import app.trademonitoring.core.common.getOrNull
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.testing.FakeLiveMarket
 import app.trademonitoring.core.testing.FakeMarketApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -21,9 +24,10 @@ import kotlin.test.assertTrue
 class RoomCandleRepositoryTest {
     private val btc = Symbol("BINANCE:BTCUSDT")
     private val api = FakeMarketApi()
+    private val live = FakeLiveMarket()
 
     private fun TestScope.repo(maxCached: Int = 2_000) = RoomCandleRepository(
-        InMemoryCandleDao(), api, SingleAppDispatchers(StandardTestDispatcher(testScheduler)), maxCached,
+        InMemoryCandleDao(), api, live, SingleAppDispatchers(StandardTestDispatcher(testScheduler)), maxCached,
     )
 
     private fun candle(openTimeMs: Long, close: Double = 1.0, closed: Boolean = true) =
@@ -41,10 +45,35 @@ class RoomCandleRepositoryTest {
     fun `loadOlder asks for the page before the oldest cached candle and reports the end of history`() = runTest {
         val repo = repo()
         repo.refresh(btc, Timeframe.M1)
-        val more = repo.loadOlder(btc, Timeframe.M1)
+        val page = repo.loadOlder(btc, Timeframe.M1).getOrNull()
 
         assertEquals(1_700_000_000_000, api.candleRequests.last().beforeMs)
-        assertEquals(false, more.getOrNull()) // the fixture's last page has no nextBeforeMs
+        assertEquals(false, page?.hasMore) // the fixture's last page has no nextBeforeMs
+        assertTrue(page!!.candles.isNotEmpty())
+    }
+
+    @Test
+    fun `loadOlder before a given time asks for that page, whatever the cache holds`() = runTest {
+        val repo = repo()
+        repo.refresh(btc, Timeframe.M1)
+        repo.loadOlder(btc, Timeframe.M1, beforeMs = 42_000)
+        assertEquals(42_000, api.candleRequests.last().beforeMs)
+    }
+
+    @Test
+    fun `live passes every update on and caches only closed candles`() = runTest {
+        val repo = repo()
+        val received = mutableListOf<Candle>()
+        val job = launch { repo.live(btc, Timeframe.M1).collect { received += it } }
+        runCurrent()
+        live.send(candle(60_000, close = 1.0, closed = false))
+        runCurrent()
+        assertTrue(repo.observe(btc, Timeframe.M1).first().isEmpty()) // the forming candle is not written
+        live.send(candle(60_000, close = 1.2, closed = true))
+        runCurrent()
+        assertEquals(listOf(1.0, 1.2), received.map { it.close })
+        assertEquals(1.2, repo.observe(btc, Timeframe.M1).first().single().close)
+        job.cancel()
     }
 
     @Test

@@ -7,6 +7,7 @@ import app.trademonitoring.core.database.WatchlistDao
 import app.trademonitoring.core.database.WorkspaceDao
 import app.trademonitoring.core.domain.watchlist.WatchlistRepository
 import app.trademonitoring.core.domain.workspace.WorkspaceRepository
+import app.trademonitoring.core.network.LiveMarket
 import app.trademonitoring.core.network.MarketApi
 import dagger.Module
 import dagger.Provides
@@ -33,6 +34,6 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun candleRepository(dao: CandleDao, api: MarketApi, dispatchers: AppDispatchers): CandleRepository =
-        RoomCandleRepository(dao, api, dispatchers)
+    fun candleRepository(dao: CandleDao, api: MarketApi, liveMarket: LiveMarket, dispatchers: AppDispatchers): CandleRepository =
+        RoomCandleRepository(dao, api, liveMarket, dispatchers)
 }

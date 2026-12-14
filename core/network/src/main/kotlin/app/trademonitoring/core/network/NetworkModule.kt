@@ -34,4 +34,7 @@ object NetworkModule {
             settings = settings,
             scope = CoroutineScope(SupervisorJob() + dispatchers.io),
         )
+
+    @Provides
+    fun liveMarket(socket: MarketSocket): LiveMarket = socket
 }

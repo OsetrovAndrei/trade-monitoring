@@ -8,16 +8,19 @@ import app.trademonitoring.core.database.CandleDao
 import app.trademonitoring.core.database.CandleEntity
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.network.LiveMarket
 import app.trademonitoring.core.network.MarketApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 
 class RoomCandleRepository(
     private val dao: CandleDao,
     private val api: MarketApi,
+    private val liveMarket: LiveMarket,
     private val dispatchers: AppDispatchers,
     private val maxCached: Int = CandleRepository.MAX_CACHED,
 ) : CandleRepository {
@@ -33,16 +36,19 @@ class RoomCandleRepository(
             api.candles(symbol, timeframe).map { store(it.candles) }
         }
 
-    override suspend fun loadOlder(symbol: Symbol, timeframe: Timeframe): Result<Boolean> =
+    override suspend fun loadOlder(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?): Result<CandlePage> =
         withContext(dispatchers.io) {
-            val before = dao.oldestOpenTime(symbol.value, timeframe.code)
+            val before = beforeMs ?: dao.oldestOpenTime(symbol.value, timeframe.code)
             api.candles(symbol, timeframe, beforeMs = before).map { page ->
                 store(page.candles)
-                page.nextBeforeMs != null
+                CandlePage(page.candles, hasMore = page.nextBeforeMs != null)
             }
         }
 
     override suspend fun applyLive(candle: Candle) = withContext(dispatchers.io) { store(listOf(candle)) }
+
+    override fun live(symbol: Symbol, timeframe: Timeframe): Flow<Candle> =
+        liveMarket.candleUpdates(symbol, timeframe).onEach { if (it.closed) applyLive(it) }
 
     private suspend fun store(candles: List<Candle>) {
         if (candles.isNotEmpty()) dao.upsertAndPrune(candles.map { it.toEntity() }, maxCached)

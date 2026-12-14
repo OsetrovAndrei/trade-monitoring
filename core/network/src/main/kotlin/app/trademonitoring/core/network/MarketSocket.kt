@@ -20,10 +20,12 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
@@ -33,16 +35,34 @@ import java.util.concurrent.atomic.AtomicBoolean
 enum class ConnectionState { DISCONNECTED, CONNECTING, CONNECTED }
 
 /**
+ * Live market data for features: collect a flow to receive its updates. Collectors share one connection and one
+ * subscription per symbol and timeframe, and the connection runs only while something collects, so a screen that
+ * collects with `WhileSubscribed` disconnects when it is not visible.
+ */
+interface LiveMarket {
+    val state: StateFlow<ConnectionState>
+
+    /** Updates of one candle series (the forming candle on every trade, then its closed version). */
+    fun candleUpdates(symbol: Symbol, timeframe: Timeframe): Flow<Candle>
+
+    /** Price ticks of [symbols]. */
+    fun tickUpdates(symbols: Collection<Symbol>): Flow<Tick>
+}
+
+/**
  * The app's one WebSocket to the market service (contract v1).
  *
  * - The address and access token come from the settings store; changing either reconnects.
  * - Subscriptions are remembered here: after a reconnect everything is subscribed again, so callers subscribe
  *   once and never think about the connection. Timeframes apply to every subscribed symbol (contract v1).
+ * - Subscriptions are counted: a symbol or timeframe is subscribed on the server while at least one caller holds it,
+ *   so two features that show the same symbol never unsubscribe each other. Each [subscribe] needs its own [unsubscribe].
  * - A dropped connection is retried with [Backoff]; the delay restarts once a connection opened.
  * - A ping goes out every [pingIntervalMs]. A connection that sent nothing back for a whole interval is closed
  *   and reconnected, so a half-open socket does not stay "connected" forever.
  *
- * Call [start] when the UI is visible and [stop] when it is not (the connection and the retries stop with it).
+ * The connection runs while [start] is in effect or while any flow of [LiveMarket] is collected; [stop] ends what
+ * [start] began (the connection and the retries stop with it once nothing collects either).
  */
 class MarketSocket(
     private val transport: SocketTransport,
@@ -50,14 +70,16 @@ class MarketSocket(
     private val scope: CoroutineScope,
     private val backoff: Backoff = Backoff(),
     private val pingIntervalMs: Long = 25_000,
-) {
+) : LiveMarket {
     private val lock = Any()
-    private val symbols = linkedSetOf<Symbol>()
-    private val timeframes = linkedSetOf<Timeframe>()
+    private val symbols = linkedMapOf<Symbol, Int>()
+    private val timeframes = linkedMapOf<Timeframe, Int>()
     private var connection: SocketConnection? = null
+    private var started = false // by start()
+    private var streams = 0 // LiveMarket flows being collected
 
     private val _state = MutableStateFlow(ConnectionState.DISCONNECTED)
-    val state: StateFlow<ConnectionState> = _state
+    override val state: StateFlow<ConnectionState> = _state
 
     private val messages = MutableSharedFlow<ServerMessage>(
         extraBufferCapacity = 512,
@@ -74,41 +96,132 @@ class MarketSocket(
 
     fun start() {
         synchronized(lock) {
-            if (job?.isActive == true) return
-            job = scope.launch {
-                settings.settings
-                    .map { it.serverUrl to it.accessToken }
-                    .distinctUntilChanged()
-                    .collectLatest { (serverUrl, token) -> connectLoop(serverUrl, token) }
-            }
+            started = true
+            launchIfIdle()
         }
     }
 
     fun stop() {
-        val running = synchronized(lock) { job.also { job = null } }
+        val running = synchronized(lock) {
+            started = false
+            if (streams > 0) null else takeJob()
+        }
         running?.cancel()
+    }
+
+    override fun candleUpdates(symbol: Symbol, timeframe: Timeframe): Flow<Candle> =
+        stream(listOf(symbol), listOf(timeframe)) { message ->
+            (message as? ServerMessage.CandleUpdate)?.candle?.takeIf { it.symbol == symbol && it.timeframe == timeframe }
+        }
+
+    override fun tickUpdates(symbols: Collection<Symbol>): Flow<Tick> {
+        val wanted = symbols.toSet()
+        return stream(wanted, emptyList()) { message ->
+            (message as? ServerMessage.TickUpdate)?.tick?.takeIf { it.symbol in wanted }
+        }
+    }
+
+    /**
+     * Server messages picked by [pick], while collected: holds a subscription to [symbols] and [timeframes] and keeps
+     * the connection running. The subscription starts once the collector listens, so no update in between is lost.
+     */
+    private fun <T : Any> stream(
+        symbols: Collection<Symbol>,
+        timeframes: Collection<Timeframe>,
+        pick: (ServerMessage) -> T?,
+    ): Flow<T> = flow {
+        var holding = false
+        try {
+            messages
+                .onSubscription {
+                    acquire(symbols, timeframes)
+                    holding = true
+                }
+                .collect { message -> pick(message)?.let { emit(it) } }
+        } finally {
+            if (holding) release(symbols, timeframes)
+        }
+    }
+
+    private fun acquire(symbols: Collection<Symbol>, timeframes: Collection<Timeframe>) {
+        synchronized(lock) {
+            streams++
+            launchIfIdle()
+        }
+        subscribe(symbols, timeframes)
+    }
+
+    private fun release(symbols: Collection<Symbol>, timeframes: Collection<Timeframe>) {
+        unsubscribe(symbols, timeframes)
+        val running = synchronized(lock) {
+            streams--
+            if (streams > 0 || started) null else takeJob()
+        }
+        running?.cancel()
+    }
+
+    /**
+     * Detaches the connection loop for the caller to cancel and reports DISCONNECTED. Call under [lock], so a loop
+     * that an [acquire] starts right after never has its CONNECTING overwritten.
+     */
+    private fun takeJob(): Job? {
         _state.value = ConnectionState.DISCONNECTED
+        return job.also { job = null }
     }
 
+    /** Starts the connection loop unless it runs already. Call under [lock]. */
+    private fun launchIfIdle() {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            settings.settings
+                .map { it.serverUrl to it.accessToken }
+                .distinctUntilChanged()
+                .collectLatest { (serverUrl, token) -> connectLoop(serverUrl, token) }
+        }
+    }
+
+    /**
+     * Adds one hold on each of [symbols] and [timeframes]; the server hears only about the newly held ones.
+     * Counting and sending happen under one lock, so a Subscribe and an Unsubscribe of the same symbol from two
+     * threads reach the server in the order the counts changed (the transport only enqueues, so this never blocks).
+     */
     fun subscribe(symbols: Collection<Symbol>, timeframes: Collection<Timeframe> = emptyList()) {
-        val added = synchronized(lock) {
-            val newSymbols = symbols.filter { this.symbols.add(it) }
-            val newTimeframes = timeframes.filter { this.timeframes.add(it) }
-            newSymbols to newTimeframes
-        }
-        if (added.first.isNotEmpty() || added.second.isNotEmpty()) {
-            send(ClientMessage.Subscribe(added.first, added.second))
+        synchronized(lock) {
+            val newSymbols = symbols.distinct().filter { this.symbols.hold(it) }
+            val newTimeframes = timeframes.distinct().filter { this.timeframes.hold(it) }
+            if (newSymbols.isNotEmpty() || newTimeframes.isNotEmpty()) {
+                send(ClientMessage.Subscribe(newSymbols, newTimeframes))
+            }
         }
     }
 
+    /** Drops one hold on each of [symbols] and [timeframes]; the server hears only about the ones nobody holds now. */
     fun unsubscribe(symbols: Collection<Symbol>, timeframes: Collection<Timeframe> = emptyList()) {
-        val removed = synchronized(lock) {
-            val oldSymbols = symbols.filter { this.symbols.remove(it) }
-            val oldTimeframes = timeframes.filter { this.timeframes.remove(it) }
-            oldSymbols to oldTimeframes
+        synchronized(lock) {
+            val oldSymbols = symbols.distinct().filter { this.symbols.drop(it) }
+            val oldTimeframes = timeframes.distinct().filter { this.timeframes.drop(it) }
+            if (oldSymbols.isNotEmpty() || oldTimeframes.isNotEmpty()) {
+                send(ClientMessage.Unsubscribe(oldSymbols, oldTimeframes))
+            }
         }
-        if (removed.first.isNotEmpty() || removed.second.isNotEmpty()) {
-            send(ClientMessage.Unsubscribe(removed.first, removed.second))
+    }
+
+    /** Counts one more hold on [key]; true when it is the first. */
+    private fun <K> MutableMap<K, Int>.hold(key: K): Boolean {
+        val count = (this[key] ?: 0) + 1
+        this[key] = count
+        return count == 1
+    }
+
+    /** Counts one hold less on [key]; true when that was the last one. */
+    private fun <K> MutableMap<K, Int>.drop(key: K): Boolean {
+        val count = this[key] ?: return false
+        return if (count <= 1) {
+            remove(key)
+            true
+        } else {
+            this[key] = count - 1
+            false
         }
     }
 
@@ -121,16 +234,13 @@ class MarketSocket(
         val url = serverUrl.toWebSocketBase() + ApiPaths.MARKET + ApiPaths.WS_MARKET
         val headers = if (token.isEmpty()) emptyMap() else mapOf("Authorization" to "Bearer $token")
         var attempt = 0
-        try {
-            while (isActive) {
-                _state.value = ConnectionState.CONNECTING
-                val opened = runConnection(url, headers)
-                if (opened) attempt = 0
-                _state.value = ConnectionState.DISCONNECTED
-                delay(backoff.delayMs(attempt++))
-            }
-        } finally {
-            synchronized(lock) { connection = null }
+        // runConnection clears its own connection when it ends; clearing here could drop the connection of a newer loop.
+        while (isActive) {
+            _state.value = ConnectionState.CONNECTING
+            val opened = runConnection(url, headers)
+            if (opened) attempt = 0
+            _state.value = ConnectionState.DISCONNECTED
+            delay(backoff.delayMs(attempt++))
         }
     }
 
@@ -161,9 +271,12 @@ class MarketSocket(
             val ready = awaitFirst(opened, closed)
             if (!ready) return@coroutineScope false
 
-            synchronized(lock) { connection = conn }
+            synchronized(lock) {
+                // Under the lock with the resubscribe, so no subscribe or unsubscribe slips in between.
+                connection = conn
+                resubscribe()
+            }
             _state.value = ConnectionState.CONNECTED
-            resubscribe()
 
             val pinger = launch {
                 while (true) {
@@ -195,8 +308,10 @@ class MarketSocket(
             winner.await().also { a.cancel(); b.cancel() }
         }
 
+    /** Subscribes everything held to a new connection. Call under [lock]. */
     private fun resubscribe() {
-        val (s, t) = synchronized(lock) { symbols.toList() to timeframes.toList() }
+        val s = symbols.keys.toList()
+        val t = timeframes.keys.toList()
         if (s.isNotEmpty() || t.isNotEmpty()) send(ClientMessage.Subscribe(s, t))
     }
 }
