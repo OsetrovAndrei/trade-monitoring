@@ -19,7 +19,7 @@ class HistoryService(
     private val backfill: BackfillClient,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    /** Series for which market has no older candles (it answered with fewer than we asked for). */
+    /** Series for which market has no older candles (it answered with no candles). */
     private val exhausted = ConcurrentHashMap.newKeySet<String>()
 
     suspend fun page(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int): CandleHistoryResponse {
@@ -42,12 +42,13 @@ class HistoryService(
             val reply = fill(symbol, timeframe, fromMs = null, toMs = candles.firstOrNull()?.openTimeMs ?: beforeMs, limit = missing)
             when {
                 reply == null || reply.error != null -> failed = true
-                reply.candles.size < missing -> exhausted += key
+                // Only an empty answer proves the end: market drops the still-forming candle, so a short one is not final.
+                reply.candles.isEmpty() -> exhausted += key
             }
             candles = read(symbol, timeframe, beforeMs, size)
         }
 
-        val more = candles.isNotEmpty() && (candles.size >= size || failed)
+        val more = candles.isNotEmpty() && (candles.size >= size || failed || key !in exhausted)
         return CandleHistoryResponse(candles, if (more) candles.first().openTimeMs else null)
     }
 
