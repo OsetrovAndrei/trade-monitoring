@@ -11,7 +11,11 @@ x-service: &service
     DATABASE_USER: trademonitoring
     DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-password}
     REDIS_URL: redis://redis:6379
-  depends_on: [nats, postgres, redis]
+  depends_on:
+    nats: { condition: service_started }
+    redis: { condition: service_started }
+    # core-api exits on start when Postgres refuses connections, so wait until it accepts them.
+    postgres: { condition: service_healthy }
 
 services:
   market:
@@ -73,6 +77,11 @@ services:
       POSTGRES_DB: trademonitoring
       POSTGRES_USER: trademonitoring
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trademonitoring -d trademonitoring"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     ports: ["5432:5432"]
     volumes: [pg-data:/var/lib/postgresql/data, ./deploy/postgres-init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro]
 
