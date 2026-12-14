@@ -1,0 +1,4 @@
+# Keep LF so the Linux build container can run these on a Windows checkout (core.autocrlf=true).
+gradlew text eol=lf
+*.sh text eol=lf
+*.sql text eol=lf
