@@ -6,6 +6,7 @@ import app.trademonitoring.core.domain.watchlist.Watchlist
 import app.trademonitoring.core.domain.watchlist.WatchlistRepository
 import app.trademonitoring.core.domain.workspace.WorkspaceRepository
 import app.trademonitoring.core.model.Symbol
+import app.trademonitoring.core.network.LiveMarket
 import app.trademonitoring.core.network.MarketApi
 import app.trademonitoring.core.ui.InstrumentPicker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,8 +45,9 @@ class WatchlistViewModel internal constructor(
         repository: WatchlistRepository,
         workspaces: WorkspaceRepository,
         api: MarketApi,
+        live: LiveMarket,
         picker: Optional<InstrumentPicker>,
-    ) : this(repository, workspaces, RestQuoteSource(api), picker.orElse(null))
+    ) : this(repository, workspaces, LiveQuoteSource(RestQuoteSource(api), live), picker.orElse(null))
 
     private val chosen = MutableStateFlow<Long?>(null)
     private val notice = MutableStateFlow<WatchlistNotice?>(null)
