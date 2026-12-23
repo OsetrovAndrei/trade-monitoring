@@ -52,6 +52,15 @@ class QuoteTest {
     }
 
     @Test
+    fun `history holds closed candles only, so the reference is counted from the forming hour`() {
+        // Closed hours 0..24; hour 25 is forming and lives only on the chart, whose reference is then hour 1.
+        val history = (0L..24L).map { candle(BTC, 99.0, if (it == 1L) 100.0 else 110.0, hour = it).copy(closed = true) }
+        val quote = assertNotNull(quoteFrom(history))
+        assertEquals(100.0, quote.reference)
+        assertEquals(10.0, quote.changePercent, 1e-9)
+    }
+
+    @Test
     fun `less than a day of candles compares with the oldest open`() {
         val quote = assertNotNull(quoteFrom(listOf(candle(BTC, 90.0, 95.0, hour = 0), candle(BTC, 100.0, 99.0, hour = 1))))
         assertEquals(10.0, quote.changePercent, 1e-9)

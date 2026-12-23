@@ -41,10 +41,16 @@ fun interface QuoteSource {
  * The quote from the hourly candles of a symbol (oldest first, [QUOTE_CANDLES] of them): the newest close against the
  * reference close of [dayReferenceIndex]. Without one (a symbol listed less than a day ago, or a hole) the change is
  * against the oldest candle's open, so the price still shows.
+ *
+ * The REST history holds closed candles only, while the chart also has the forming one from the socket. After a closed
+ * candle the reference is therefore counted from the next hour, the one the live price belongs to.
  */
 internal fun quoteFrom(candles: List<Candle>): Quote? {
     val last = candles.lastOrNull() ?: return null
-    val index = dayReferenceIndex(candles.size, QUOTE_TIMEFRAME.millis) { candles[it].openTimeMs }
+    val formingHour = if (last.closed) 1 else 0
+    val index = dayReferenceIndex(candles.size + formingHour, QUOTE_TIMEFRAME.millis) {
+        if (it < candles.size) candles[it].openTimeMs else last.openTimeMs + QUOTE_TIMEFRAME.millis
+    }
     val reference = if (index >= 0) candles[index].close else candles.first().open
     if (reference == 0.0) return null
     return Quote(price = last.close, changePercent = (last.close - reference) / reference * 100.0, reference = reference)
