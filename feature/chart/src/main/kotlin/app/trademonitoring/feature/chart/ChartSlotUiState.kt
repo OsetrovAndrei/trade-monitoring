@@ -21,7 +21,7 @@ data class ChartSlotUiState(
     /** Markers of every bound `ChartOverlay`, moved to the open time of the candle that contains them. */
     val markers: List<ChartMarker> = emptyList(),
     val lastPrice: Double? = null,
-    /** Change against the close 24 hours before the last candle, in percent; null without such a candle. */
+    /** Change over 24 hours in percent (`dayChangePercent`, the same as the watchlist); null without a clean reference. */
     val changePercent: Double? = null,
     /** True while there is nothing to show yet and the first data is on its way. */
     val loading: Boolean = false,

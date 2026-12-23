@@ -3,6 +3,7 @@ package app.trademonitoring.feature.watchlist
 import androidx.compose.runtime.Immutable
 import app.trademonitoring.contract.Candle
 import app.trademonitoring.core.common.getOrNull
+import app.trademonitoring.core.domain.market.dayReferenceIndex
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.core.network.LiveMarket
@@ -19,12 +20,15 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.scan
 
-/** The last price of a symbol and its change since the open of the current day, in percent. */
+/**
+ * The last price of a symbol and its change over 24 hours in percent, against [reference] (the price 24 hours back by
+ * `dayChangePercent`, the rule the chart uses too).
+ */
 @Immutable
-data class Quote(val price: Double, val changePercent: Double, val dayOpen: Double = price / (1 + changePercent / 100.0)) {
-    /** The same day with a newer [newPrice]: the open stays, the change follows the price. */
+data class Quote(val price: Double, val changePercent: Double, val reference: Double = price / (1 + changePercent / 100.0)) {
+    /** A newer [newPrice] against the same reference: the change follows the price. */
     fun withPrice(newPrice: Double): Quote =
-        if (dayOpen == 0.0) copy(price = newPrice) else Quote(newPrice, (newPrice - dayOpen) / dayOpen * 100.0, dayOpen)
+        if (reference == 0.0) copy(price = newPrice) else Quote(newPrice, (newPrice - reference) / reference * 100.0, reference)
 }
 
 /** Where the watchlist gets prices. A live source can replace the REST one without touching the screen. */
@@ -33,15 +37,25 @@ fun interface QuoteSource {
     fun quotes(symbols: List<Symbol>): Flow<Map<Symbol, Quote>>
 }
 
-/** The quote from the daily candles of a symbol (oldest first): the newest candle's close against its open. */
+/**
+ * The quote from the hourly candles of a symbol (oldest first, [QUOTE_CANDLES] of them): the newest close against the
+ * reference close of [dayReferenceIndex]. Without one (a symbol listed less than a day ago, or a hole) the change is
+ * against the oldest candle's open, so the price still shows.
+ */
 internal fun quoteFrom(candles: List<Candle>): Quote? {
-    val today = candles.lastOrNull() ?: return null
-    if (today.open == 0.0) return null
-    return Quote(price = today.close, changePercent = (today.close - today.open) / today.open * 100.0, dayOpen = today.open)
+    val last = candles.lastOrNull() ?: return null
+    val index = dayReferenceIndex(candles.size, QUOTE_TIMEFRAME.millis) { candles[it].openTimeMs }
+    val reference = if (index >= 0) candles[index].close else candles.first().open
+    if (reference == 0.0) return null
+    return Quote(price = last.close, changePercent = (last.close - reference) / reference * 100.0, reference = reference)
 }
 
+/** The quote reads hourly candles: 24 back plus the forming one. */
+internal val QUOTE_TIMEFRAME = Timeframe.H1
+internal const val QUOTE_CANDLES = 25
+
 /**
- * Polls the newest daily candle of every symbol through REST. A failed symbol keeps its previous quote,
+ * Polls the last day of hourly candles of every symbol through REST. A failed symbol keeps its previous quote,
  * so one flaky request never blanks the list.
  */
 class RestQuoteSource(
@@ -65,7 +79,7 @@ class RestQuoteSource(
     }
 
     private suspend fun fetch(symbol: Symbol): Quote? =
-        api.candles(symbol, Timeframe.D1, limit = 1).getOrNull()?.let { quoteFrom(it.candles) }
+        api.candles(symbol, QUOTE_TIMEFRAME, limit = QUOTE_CANDLES).getOrNull()?.let { quoteFrom(it.candles) }
 
     companion object {
         const val DEFAULT_REFRESH_MS = 15_000L
@@ -73,8 +87,8 @@ class RestQuoteSource(
 }
 
 /**
- * Live prices: the REST quotes give the day's open, and ticks from the WebSocket move the price (and with it the day
- * change) between refreshes. Ticks are sampled every [throttleMs], so a busy symbol redraws the list a few times a second.
+ * Live prices: the REST quotes give the reference price, and ticks from the WebSocket move the price (and with it the
+ * 24 h change) between refreshes. Ticks are sampled every [throttleMs], so a busy symbol redraws the list a few times a second.
  * The connection runs only while this flow is collected (see `LiveMarket`).
  */
 class LiveQuoteSource(
