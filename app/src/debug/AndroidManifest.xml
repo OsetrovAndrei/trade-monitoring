@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug builds only: the dev server (docker compose, Caddy on :8080) speaks plain HTTP. -->
+    <application android:usesCleartextTraffic="true">
+        <!-- Sets the server address without a rebuild: see DebugServerUrlReceiver. -->
+        <receiver
+            android:name=".DebugServerUrlReceiver"
+            android:exported="true" />
+    </application>
+</manifest>
