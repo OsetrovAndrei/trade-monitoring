@@ -15,4 +15,5 @@
     <string name="search_added_to_slot">%1$s додано до слота</string>
     <string name="search_no_active_slot">Спершу виберіть слот на сітці</string>
     <string name="search_demo_title">Пошук інструментів</string>
+    <string name="search_tab">Пошук</string>
 </resources>

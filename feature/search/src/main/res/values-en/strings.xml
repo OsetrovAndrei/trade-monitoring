@@ -15,4 +15,5 @@
     <string name="search_added_to_slot">%1$s added to the slot</string>
     <string name="search_no_active_slot">Select a slot on the grid first</string>
     <string name="search_demo_title">Instrument search</string>
+    <string name="search_tab">Search</string>
 </resources>

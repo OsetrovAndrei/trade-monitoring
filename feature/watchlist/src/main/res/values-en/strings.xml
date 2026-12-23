@@ -14,4 +14,5 @@
     <string name="watchlist_added_to_slot">%1$s added to the slot</string>
     <string name="watchlist_no_active_slot">Select a slot on the grid first</string>
     <string name="watchlist_demo_title">Watchlists</string>
+    <string name="watchlist_tab">Lists</string>
 </resources>
