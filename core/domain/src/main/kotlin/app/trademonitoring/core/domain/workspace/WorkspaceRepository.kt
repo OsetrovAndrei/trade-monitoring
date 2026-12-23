@@ -29,7 +29,10 @@ interface WorkspaceRepository {
 
     suspend fun setActiveWorkspace(id: Long)
 
-    /** Changes the layout and keeps the slots that still fit (see [resizeSlots]). */
+    /**
+     * Changes the layout. Slots that no longer fit are hidden, not lost: a larger layout shows them again
+     * (see [resizeSlots]).
+     */
     suspend fun setLayout(id: Long, layout: Layout)
 
     suspend fun setActiveSlot(index: Int?)

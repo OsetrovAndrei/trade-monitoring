@@ -4,8 +4,8 @@ package app.trademonitoring.core.domain.workspace
 fun emptySlots(layout: Layout): List<Slot> = List(layout.slotCount) { Slot(index = it) }
 
 /**
- * Slots for [layout] that keep what the user already set: the first slots are kept as they are,
- * extra slots start empty and surplus slots are dropped.
+ * The slots [layout] shows out of [current]: the first slots as they are, missing ones empty. Surplus slots are left
+ * out of the result; the repository keeps them, so they come back when the layout grows.
  */
 fun resizeSlots(current: List<Slot>, layout: Layout): List<Slot> =
     List(layout.slotCount) { i -> current.getOrNull(i)?.copy(index = i) ?: Slot(index = i) }

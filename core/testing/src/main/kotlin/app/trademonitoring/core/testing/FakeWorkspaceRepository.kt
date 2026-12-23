@@ -22,6 +22,8 @@ class FakeWorkspaceRepository(initial: List<Workspace> = emptyList()) : Workspac
     private val all = MutableStateFlow(initial)
     private val activeId = MutableStateFlow(initial.firstOrNull()?.id)
     private val activeSlot = MutableStateFlow<Int?>(null)
+    /** Every slot a workspace has had, the ones its layout hides included. */
+    private val allSlots = mutableMapOf<Long, List<Slot>>()
     private var nextId = (initial.maxOfOrNull { it.id } ?: 0L) + 1
 
     override val workspaces: Flow<List<Workspace>> = all
@@ -60,7 +62,11 @@ class FakeWorkspaceRepository(initial: List<Workspace> = emptyList()) : Workspac
     }
 
     override suspend fun setLayout(id: Long, layout: Layout) {
-        change(id) { it.copy(layout = layout, slots = resizeSlots(it.slots, layout)) }
+        change(id) {
+            val stored = it.slots + allSlots[id].orEmpty().drop(it.slots.size)
+            allSlots[id] = stored
+            it.copy(layout = layout, slots = resizeSlots(stored, layout))
+        }
         if (activeId.value == id) activeSlot.update { clampActiveSlot(it, layout) }
     }
 
