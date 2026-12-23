@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -276,7 +277,12 @@ private fun SlotMenu(
 ) {
     TmBottomSheet(onDismiss = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = TmSpacing.xl).padding(bottom = TmSpacing.xl),
+            Modifier
+                .fillMaxWidth()
+                // A phone in landscape is shorter than the menu; full screen is its last row.
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = TmSpacing.xl)
+                .padding(bottom = TmSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(TmSpacing.md),
         ) {
             state.symbol?.let { Text(it.ticker, style = TmTheme.typography.sheetTitle, color = TmTheme.colors.text.primary) }
