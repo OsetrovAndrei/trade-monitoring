@@ -25,12 +25,16 @@ services:
     environment:
       <<: *env
       PORT: "8081"
-      # EXCHANGES unset = binance,bybit; EXCHANGES="" turns all exchanges off.
-      EXCHANGES: ${EXCHANGES-binance,bybit}
+      # EXCHANGES unset = binance,bybit,kraken,finnhub; EXCHANGES="" turns all exchanges off.
+      EXCHANGES: ${EXCHANGES-binance,bybit,kraken,finnhub}
       # Tickers: a key without a value is passed through only when set on the host, so unset
       # means MarketConfig's default tickers (an empty string would mean no tickers at all).
       BINANCE_SYMBOLS:
       BYBIT_SYMBOLS:
+      KRAKEN_SYMBOLS:
+      # US stock trades. Without a key Finnhub stays off. Put the key in the untracked .env file next to this one.
+      FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
+      FINNHUB_SYMBOLS:
       # EXCHANGES=replay plays generated trades with no network; the CI end-to-end job sets these (see docs/e2e.md).
       REPLAY_SYMBOLS:
       REPLAY_FILE:
