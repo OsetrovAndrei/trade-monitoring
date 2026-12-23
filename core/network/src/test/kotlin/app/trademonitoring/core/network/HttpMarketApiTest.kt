@@ -1,13 +1,17 @@
 package app.trademonitoring.core.network
 
 import app.trademonitoring.contract.ContractFixtures
+import app.trademonitoring.core.common.DefaultAppDispatchers
 import app.trademonitoring.core.common.Result
+import app.trademonitoring.core.common.SingleAppDispatchers
 import app.trademonitoring.core.common.errorOrNull
 import app.trademonitoring.core.common.getOrNull
 import app.trademonitoring.core.domain.settings.AppSettings
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.core.testing.FakeSettingsRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -15,6 +19,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -30,7 +35,7 @@ class HttpMarketApiTest {
         server.start()
         val base = server.url("/").toString().trimEnd('/')
         settings = FakeSettingsRepository(AppSettings(serverUrl = base, accessToken = "tok"))
-        api = HttpMarketApi(OkHttpClient(), settings)
+        api = HttpMarketApi(OkHttpClient(), settings, DefaultAppDispatchers)
     }
 
     @After
@@ -38,6 +43,22 @@ class HttpMarketApiTest {
 
     private fun json(name: String, code: Int = 200) =
         MockResponse.Builder().code(code).body(ContractFixtures.load(name)).build()
+
+    @Test
+    fun `the response is read on the io dispatcher`() = runBlocking<Unit> {
+        var dispatched = 0
+        val io = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                dispatched++
+                Dispatchers.IO.dispatch(context, block)
+            }
+        }
+        server.enqueue(json("rest/candles"))
+        val api = HttpMarketApi(OkHttpClient(), settings, SingleAppDispatchers(io))
+
+        assertTrue(api.candles(Symbol("BINANCE:BTCUSDT"), Timeframe.M5).getOrNull() != null)
+        assertTrue(dispatched > 0)
+    }
 
     @Test
     fun `candles go to the core prefix with the contract query and the token`() = runBlocking<Unit> {

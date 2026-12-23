@@ -6,6 +6,7 @@ import app.trademonitoring.contract.CandleHistoryResponse
 import app.trademonitoring.contract.ContractJson
 import app.trademonitoring.contract.InstrumentSearchResponse
 import app.trademonitoring.contract.NewsFeedResponse
+import app.trademonitoring.core.common.AppDispatchers
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.common.resultOf
 import app.trademonitoring.core.domain.settings.AppSettings
@@ -14,6 +15,7 @@ import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import okhttp3.Call
 import okhttp3.Callback
@@ -28,6 +30,7 @@ import kotlin.coroutines.resumeWithException
 class HttpMarketApi(
     private val client: OkHttpClient,
     private val settings: SettingsRepository,
+    private val dispatchers: AppDispatchers,
 ) : MarketApi {
 
     override suspend fun candles(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int?) =
@@ -82,10 +85,13 @@ class HttpMarketApi(
     ): Result<T> = resultOf {
         val current = settings.settings.first()
         val request = buildRequest(current, path, query.toList(), sendRussianFlag)
-        client.newCall(request).await().use { response ->
-            val body = response.body.string()
-            if (!response.isSuccessful) throw response.toException(body)
-            ContractJson.decodeFromString(serializer, body)
+        // The body is read from the socket: never on the caller's thread, which is the main one for a ViewModel.
+        withContext(dispatchers.io) {
+            client.newCall(request).await().use { response ->
+                val body = response.body.string()
+                if (!response.isSuccessful) throw response.toException(body)
+                ContractJson.decodeFromString(serializer, body)
+            }
         }
     }
 
