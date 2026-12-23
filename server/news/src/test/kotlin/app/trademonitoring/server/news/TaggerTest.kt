@@ -29,9 +29,9 @@ class TaggerTest {
     fun `banks, the central bank and the ruble count as russian`() {
         listOf(
             "Gazprombank hit by sanctions", "Санкции против Газпромбанка", "Газпромнефть", "VTB", "Сбер запустил",
-            "Ruble falls to a record low", "Курс рубля упал", "Bank of Russia allows crypto", "Центробанк России",
+            "Russia passes bill on illegal crypto mining", "Санкции против России", "Росія атакувала", "Ruble falls to a record low", "Курс рубля упал", "Bank of Russia allows crypto", "Центробанк России",
         ).forEach { assertEquals(ContentOrigin.RU, tags(it).origin, it) }
-        listOf("Сберегательный счет", "Russia talks continue").forEach { assertEquals(ContentOrigin.GLOBAL, tags(it).origin, it) }
+        listOf("Сберегательный счет", "Росте попит на росу").forEach { assertEquals(ContentOrigin.GLOBAL, tags(it).origin, it) }
     }
 
     @Test

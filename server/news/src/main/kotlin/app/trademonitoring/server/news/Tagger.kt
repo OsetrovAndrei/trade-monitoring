@@ -41,10 +41,17 @@ internal val STOCKS: Map<String, Regex> = mapOf(
     "CRCL" to words("CRCL", "Circle Internet"),
 )
 
-/**
- * Russian issuers, banks, the Moscow exchange and the ruble: such news is [ContentOrigin.RU] whatever the source.
- * A mere mention of Russia is not enough, or war and sanctions news from other outlets would disappear.
+/*
+ * Russia itself, its issuers and banks, the Moscow exchange and the ruble: any mention makes the news
+ * [ContentOrigin.RU] whatever the source, so it is hidden unless the user asks for Russian content.
  */
+
+/** A bare mention of the country. Dropping this line from the check narrows RU to companies, banks and the ruble. */
+private val RUSSIA_MENTIONED = words(
+    "(?iu:russia|russian|russians)", "Kremlin",
+    "(?iu:росси[яиюей]|российск|росі[яїює]|російськ|россиян|росіян|кремл)\\p{L}*",
+)
+
 private val RUSSIA_RELATED = words(
     "(?iu:gazprom|sberbank|yandex|lukoil|rosneft|tinkoff|nornickel|norilsk nickel|novatek|rosatom)\\p{L}*",
     "(?iu:moscow exchange|bank of russia|russian central bank|rubles?|roubles?)",
@@ -69,7 +76,7 @@ fun tag(article: Article, sourceOrigin: ContentOrigin): Tags {
     return Tags(
         assets = assets,
         countries = COUNTRIES.filterValues { it.containsMatchIn(text) }.keys.toList(),
-        origin = if (RUSSIA_RELATED.containsMatchIn(text)) ContentOrigin.RU else sourceOrigin,
+        origin = if (listOf(RUSSIA_MENTIONED, RUSSIA_RELATED).any { it.containsMatchIn(text) }) ContentOrigin.RU else sourceOrigin,
     )
 }
 

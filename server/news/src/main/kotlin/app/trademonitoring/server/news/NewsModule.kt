@@ -55,7 +55,10 @@ fun newsSources(http: HttpClient, env: Map<String, String>): List<NewsSource> = 
     add(RssSource("Cointelegraph", "https://cointelegraph.com/rss", http, "en", ContentOrigin.GLOBAL))
     add(RssSource("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/", http, "en", ContentOrigin.US))
     add(RssSource("Decrypt", "https://decrypt.co/feed", http, "en", ContentOrigin.US))
-    add(RssSource("Yahoo Finance", "https://finance.yahoo.com/news/rssindex", http, "en", ContentOrigin.US))
+    // Headlines of the stocks behind the xStocks.
+    val tickers = STOCKS.keys.joinToString(",")
+    add(RssSource("Yahoo Finance", "https://feeds.finance.yahoo.com/rss/2.0/headline?s=$tickers&region=US&lang=en-US", http, "en", ContentOrigin.US))
+    add(RssSource("CNBC", "https://www.cnbc.com/id/15839069/device/rss/rss.html", http, "en", ContentOrigin.US))
     // A Ukrainian outlet; its feed is written in Russian.
     add(RssSource("Incrypted", "https://incrypted.com/feed/", http, "ru", ContentOrigin.UA))
     env["MARKETAUX_API_KEY"]?.takeIf { it.isNotBlank() }?.let { add(MarketauxSource(it, http)) }

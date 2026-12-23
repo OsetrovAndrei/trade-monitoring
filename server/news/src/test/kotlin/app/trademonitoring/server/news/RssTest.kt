@@ -39,6 +39,12 @@ class RssTest {
     }
 
     @Test
+    fun `dates with a zone name or without seconds are read`() {
+        assertEquals(1_797_907_680_000, parseDate("Tue, 22 Dec 2026 02:48 GMT"))
+        assertEquals(1_797_907_680_000, parseDate("Tue, 22 Dec 2026 02:48:00 +0000"))
+    }
+
+    @Test
     fun `control characters are dropped`() {
         assertEquals("ab", plainText("a&#0;b\u0000"))
     }

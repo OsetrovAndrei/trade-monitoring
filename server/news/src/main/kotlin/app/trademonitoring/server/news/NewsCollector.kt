@@ -70,8 +70,10 @@ class NewsCollector(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Only the type: an HTTP client message can carry the request URL with the API key.
-            log.warn("News: {} failed: {}", what, e.javaClass.simpleName)
+            // Our own checks say what went wrong ("X answered 429"). Other messages (an HTTP client's) can carry
+            // the request URL with the API key, so only their type is logged.
+            val reason = if (e is IllegalStateException || e is IllegalArgumentException) e.message else e.javaClass.simpleName
+            log.warn("News: {} failed: {}", what, reason)
         }
     }
 
