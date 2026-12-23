@@ -43,7 +43,7 @@ import app.trademonitoring.core.designsystem.theme.TmTheme
 import app.trademonitoring.core.model.Symbol
 import java.util.Locale
 
-/** Stateless watchlist screen: the list tabs, the symbols with price and day change, and the actions. */
+/** Stateless watchlist screen: the list tabs, the symbols with price and 24 h change, and the actions. */
 @Composable
 fun WatchlistScreen(
     state: WatchlistUiState,

@@ -37,14 +37,23 @@ import kotlin.test.assertNull
 private val BTC = Symbol("BINANCE:BTCUSDT")
 private val ETH = Symbol("BINANCE:ETHUSDT")
 
-private fun candle(symbol: Symbol, open: Double, close: Double) =
-    Candle(symbol, Timeframe.D1, 0, open, maxOf(open, close), minOf(open, close), close, 1.0, closed = false)
+private fun candle(symbol: Symbol, open: Double, close: Double, hour: Long = 0) =
+    Candle(symbol, Timeframe.H1, hour * Timeframe.H1.millis, open, maxOf(open, close), minOf(open, close), close, 1.0, closed = false)
 
 class QuoteTest {
     @Test
-    fun `the quote is the newest candle's close against its open`() {
-        val quote = assertNotNull(quoteFrom(listOf(candle(BTC, 90.0, 95.0), candle(BTC, 100.0, 110.0))))
+    fun `the quote is the last close against the close 24 hours back, as on the chart`() {
+        // Hours 0..24: the reference is hour 0 (closing at 100), the last close is 110.
+        val day = (0L..24L).map { candle(BTC, 99.0, if (it == 0L) 100.0 else if (it == 24L) 110.0 else 105.0, hour = it) }
+        val quote = assertNotNull(quoteFrom(day))
         assertEquals(110.0, quote.price)
+        assertEquals(10.0, quote.changePercent, 1e-9)
+        assertEquals(100.0, quote.reference)
+    }
+
+    @Test
+    fun `less than a day of candles compares with the oldest open`() {
+        val quote = assertNotNull(quoteFrom(listOf(candle(BTC, 90.0, 95.0, hour = 0), candle(BTC, 100.0, 99.0, hour = 1))))
         assertEquals(10.0, quote.changePercent, 1e-9)
     }
 
@@ -76,7 +85,7 @@ class QuoteTest {
         val emitted = RestQuoteSource(api, refreshMs = 1_000).quotes(listOf(BTC, ETH)).take(1).toList()
         assertEquals(setOf(BTC), emitted.single().keys)
         assertEquals(20.0, emitted.single().getValue(BTC).changePercent, 1e-9)
-        assertEquals(100.0, emitted.single().getValue(BTC).dayOpen)
+        assertEquals(100.0, emitted.single().getValue(BTC).reference)
     }
 
     @Test
@@ -100,7 +109,7 @@ class LiveQuoteSourceTest {
     }
 
     @Test
-    fun `a tick moves the price and the day change keeps the day's open`() = runTest(UnconfinedTestDispatcher()) {
+    fun `a tick moves the price against the same reference`() = runTest(UnconfinedTestDispatcher()) {
         val seen = mutableListOf<Quote?>()
         val job = backgroundScope.launch { LiveQuoteSource(base, live, throttleMs = 100).quotes(listOf(BTC)).collect { seen += it[BTC] } }
         live.send(Tick(BTC, 99.0, 1.0, 0))
@@ -108,7 +117,7 @@ class LiveQuoteSourceTest {
         testScheduler.advanceTimeBy(150)
         job.cancel()
         val last = assertNotNull(seen.last())
-        // The open was 100 / 1.10 = 90.909..., so 99 is +8.9% on the day.
+        // The reference was 100 / 1.10 = 90.909..., so 99 is +8.9% over 24 h.
         assertEquals(99.0, last.price)
         assertEquals((99.0 - 100.0 / 1.1) / (100.0 / 1.1) * 100, last.changePercent, 1e-9)
         assertEquals(0, live.tickCollectors)

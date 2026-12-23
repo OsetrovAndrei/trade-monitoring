@@ -31,12 +31,12 @@ private class FakeStore(initial: List<Candle> = emptyList()) : CandleStore {
         data.values.filter { beforeMs == null || it.openTimeMs < beforeMs }.takeLast(limit)
 }
 
-/** An exchange that has candles for minutes `[0, historyEnd)`. */
-private class FakeExchange(val historyEnd: Long, val oldest: Long = 0) : BackfillClient {
+/** An exchange that has candles for minutes `[0, historyEnd)`, except the [closed] ones (the market was closed). */
+private class FakeExchange(val historyEnd: Long, val oldest: Long = 0, val closed: Set<Long> = emptySet()) : BackfillClient {
     val calls = mutableListOf<Triple<Long?, Long?, Int>>()
     override suspend fun fetch(symbol: Symbol, timeframe: Timeframe, fromMs: Long?, toMs: Long?, limit: Int): BackfillReply {
         calls += Triple(fromMs, toMs, limit)
-        val all = (oldest until historyEnd).map { k(it) }
+        val all = (oldest until historyEnd).filter { it !in closed }.map { k(it) }
             .filter { (fromMs == null || it.openTimeMs >= fromMs) && (toMs == null || it.openTimeMs < toMs) }
         return BackfillReply("r", all.takeLast(limit))
     }
@@ -75,6 +75,37 @@ class HistoryServiceTest {
         val page = svc.page(BTC, TF, null, 5)
         assertEquals((95L..99).toList(), page.candles.minutes())
         assertEquals(95L * 60_000, exchange.calls.first().first) // from the candle after the newest stored
+    }
+
+    @Test
+    fun `a hole inside the page is filled from market`() = runTest {
+        // The recorder came back at minute 97 after being down since minute 80.
+        val exchange = FakeExchange(100)
+        val store = FakeStore(((70L..80) + (97L..99)).map(::k))
+        val svc = HistoryService(store, exchange) { now }
+        val page = svc.page(BTC, TF, null, 10)
+        assertEquals((90L..99).toList(), page.candles.minutes())
+        assertEquals(Triple(81L * 60_000, 97L * 60_000, 10), exchange.calls.first()) // the newest part of the hole
+        // The next page finds the rest of the hole and fills it too.
+        assertEquals((80L..89).toList(), svc.page(BTC, TF, page.nextBeforeMs, 10).candles.minutes())
+    }
+
+    @Test
+    fun `a hole market cannot fill is asked once`() = runTest {
+        val exchange = FakeExchange(100, closed = (91L..94).toSet())
+        val svc = HistoryService(FakeStore(((85L..90) + (95L..99)).map(::k)), exchange) { now }
+        assertEquals(((86L..90) + (95L..99)).toList(), svc.page(BTC, TF, null, 10).candles.minutes())
+        val calls = exchange.calls.size
+        svc.page(BTC, TF, null, 10)
+        assertEquals(calls, exchange.calls.size)
+    }
+
+    @Test
+    fun `the newest hole is found between neighbours`() {
+        val candles = (listOf(1L, 2, 5, 6, 9)).map(::k)
+        assertEquals(7L * 60_000 to 9L * 60_000, newestHole(candles, 60_000) { _, _ -> true })
+        assertEquals(3L * 60_000 to 5L * 60_000, newestHole(candles, 60_000) { from, _ -> from != 7L * 60_000 })
+        assertNull(newestHole((1L..5).map(::k), 60_000) { _, _ -> true })
     }
 
     @Test

@@ -263,7 +263,10 @@ class ChartSlotEngineTest {
     fun `change is against the close 24 hours before the last candle`() {
         val hourly = (0L..30L).map { candle(it, close = if (it == 6L) 100.0 else 110.0, timeframe = Timeframe.H1) }
             .map { it.toChart() }
-        assertEquals(10.0, changePercent(hourly)!!, 1e-9) // 30 h - 24 h = the candle at hour 6
-        assertNull(changePercent(hourly.takeLast(10)))
+        assertEquals(10.0, changePercent(hourly, Timeframe.H1.millis)!!, 1e-9) // 30 h - 24 h = the candle at hour 6
+        assertNull(changePercent(hourly.takeLast(10), Timeframe.H1.millis))
+        // A 9-day hole before the last hours: no change against the price from before it.
+        val holed = hourly.take(3) + hourly.takeLast(3).map { it.copy(timeMs = it.timeMs + 9 * 24 * Timeframe.H1.millis) }
+        assertNull(changePercent(holed, Timeframe.H1.millis))
     }
 }

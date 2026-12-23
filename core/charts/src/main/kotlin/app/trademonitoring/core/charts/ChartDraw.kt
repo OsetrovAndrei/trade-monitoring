@@ -32,6 +32,7 @@ import app.trademonitoring.core.charts.scale.nearestIndex
 import app.trademonitoring.core.charts.scale.niceTicks
 import app.trademonitoring.core.charts.scale.timeTicks
 import app.trademonitoring.core.charts.scale.visibleIndices
+import java.time.Instant
 
 /** Reusable paths, so drawing a frame allocates no path. */
 internal class ChartPaths {
@@ -246,7 +247,8 @@ private fun DrawScope.drawGridAndLabels(frame: ChartFrame, text: TextMeasurer, s
     }
     // Time marks: vertical lines and labels on the bottom axis.
     val timeCount = maxOf(2, (frame.plotWidth / 76.dp.toPx()).toInt())
-    for (t in timeTicks(frame.range, timeCount)) {
+    val offsetMs = frame.formatters.zone.rules.getOffset(Instant.ofEpochMilli(frame.range.toMs)).totalSeconds * 1_000L
+    for (t in timeTicks(frame.range, timeCount, offsetMs)) {
         val x = frame.timeScale.xOf(t)
         drawLine(c.grid, Offset(x, 0f), Offset(x, frame.plotHeight), gridWidth)
         val label = text.measure(frame.formatters.axisTime(t), style)

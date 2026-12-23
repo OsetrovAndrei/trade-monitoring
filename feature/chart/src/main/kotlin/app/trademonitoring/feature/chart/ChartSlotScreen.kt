@@ -59,6 +59,9 @@ import java.util.Locale
 /** Scroll-back starts when the visible range comes this many candles close to the oldest one. */
 private const val LOAD_OLDER_MARGIN_BARS = 20
 
+/** Below this height a slot with indicator panes drops the volume bars. */
+private val LOW_SLOT_HEIGHT = 320.dp
+
 /**
  * A chart slot, stateless: header (instrument, timeframe, price, change, menu) and the chart.
  * [onPickInstrument] null hides "change instrument" (no `InstrumentPicker` is bound).
@@ -89,6 +92,8 @@ internal fun ChartSlotScreen(
     ) {
         // A small slot of the 9-grid drops the axes and the volume; full screen always shows everything.
         val small = !isFullscreen && (maxWidth < 240.dp || maxHeight < 180.dp)
+        // A low slot (a phone in landscape) gives the RSI and MACD panes the volume's share instead of squashing them.
+        val low = maxHeight < LOW_SLOT_HEIGHT
         Column(Modifier.fillMaxSize()) {
             SlotHeader(
                 state = state,
@@ -107,7 +112,7 @@ internal fun ChartSlotScreen(
                         text = stringResource(R.string.chart_slot_error),
                         action = stringResource(R.string.chart_slot_retry) to { onEvent(ChartSlotEvent.Retry) },
                     )
-                    else -> SlotChart(state = state, small = small, onEvent = onEvent)
+                    else -> SlotChart(state = state, small = small, low = low, onEvent = onEvent)
                 }
             }
         }
@@ -173,7 +178,7 @@ private fun SlotHeader(
 }
 
 @Composable
-private fun SlotChart(state: ChartSlotUiState, small: Boolean, onEvent: (ChartSlotEvent) -> Unit) {
+private fun SlotChart(state: ChartSlotUiState, small: Boolean, low: Boolean, onEvent: (ChartSlotEvent) -> Unit) {
     val style = rememberChartStyle(state.timeframe)
     // A new series starts at its latest candles again.
     val chartState = remember(state.symbol, state.timeframe) { ChartState() }
@@ -207,7 +212,7 @@ private fun SlotChart(state: ChartSlotUiState, small: Boolean, onEvent: (ChartSl
             type = state.chartType,
             state = chartState,
             markers = newsMarkers,
-            showVolume = !small,
+            showVolume = !small && !(low && indicators.panes.isNotEmpty()),
             showAxes = !small,
             lines = indicators.lines,
             panes = indicators.panes,

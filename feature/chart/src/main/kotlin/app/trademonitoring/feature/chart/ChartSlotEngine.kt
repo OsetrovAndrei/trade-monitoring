@@ -7,6 +7,8 @@ import app.trademonitoring.core.common.AppDispatchers
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.data.CandlePage
 import app.trademonitoring.core.data.CandleRepository
+import app.trademonitoring.core.domain.market.DAY_MS
+import app.trademonitoring.core.domain.market.dayChangePercent
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.core.ui.ChartMarker
@@ -30,8 +32,6 @@ import kotlinx.coroutines.launch
 
 /** The series a slot shows. */
 data class SlotKey(val symbol: Symbol, val timeframe: Timeframe)
-
-private const val DAY_MS = 86_400_000L
 
 /**
  * The data side of a chart slot, without Android: turns the slot's inputs into [ChartSlotUiState].
@@ -70,7 +70,7 @@ class ChartSlotEngine(
                     indicatorValues = calculator.compute(series.candles, enabled, series.revision),
                     markers = markers,
                     lastPrice = last?.close,
-                    changePercent = changePercent(series.candles),
+                    changePercent = changePercent(series.candles, slot.timeframe.millis),
                     loading = series.loading,
                     offline = series.offline,
                     loadingOlder = series.loadingOlder,
@@ -235,28 +235,6 @@ private fun backoffMs(attempt: Int): Long = backoffMs(attempt.toLong())
 /** Enough for a day of 1m candles even with small server pages. */
 private const val DAY_PAGES = 3
 
-/**
- * The change of the last close against the close of the candle open 24 hours before the last one (or the newest one
- * before that time), in percent. Null when the series does not reach back that far.
- */
-internal fun changePercent(candles: List<ChartCandle>): Double? {
-    val last = candles.lastOrNull() ?: return null
-    val target = last.timeMs - DAY_MS
-    // The newest candle that opened at or before the target.
-    var lo = 0
-    var hi = candles.size - 1
-    var found = -1
-    while (lo <= hi) {
-        val mid = (lo + hi) ushr 1
-        if (candles[mid].timeMs <= target) {
-            found = mid
-            lo = mid + 1
-        } else {
-            hi = mid - 1
-        }
-    }
-    if (found < 0) return null
-    val reference = candles[found].close
-    if (reference == 0.0) return null
-    return (last.close / reference - 1) * 100
-}
+/** The 24 h change of [candles] by the app's one rule ([dayChangePercent]): null across a hole or under a day. */
+internal fun changePercent(candles: List<ChartCandle>, intervalMs: Long): Double? =
+    dayChangePercent(candles.size, intervalMs, { candles[it].timeMs }, { candles[it].close })

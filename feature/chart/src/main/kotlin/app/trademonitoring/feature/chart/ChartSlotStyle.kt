@@ -77,6 +77,7 @@ internal fun chartFormatters(locale: Locale, timeframe: Timeframe, zone: ZoneId)
             if (daily || midnight) DateFormatters.date(t, zone, locale) else DateFormatters.time(t, zone, locale)
         },
         crosshairTime = { t -> if (daily) DateFormatters.date(t, zone, locale) else DateFormatters.dateTime(t, zone, locale) },
+        zone = zone,
     )
 }
 

@@ -3,6 +3,7 @@ package app.trademonitoring.core.charts
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -37,6 +38,8 @@ data class ChartFormatters(
     val axisTime: (Long) -> String,
     /** The time label of the crosshair, usually more precise than [axisTime]. */
     val crosshairTime: (Long) -> String = axisTime,
+    /** The zone the time marks align to: day marks fall on its midnight. Use the zone [axisTime] formats in. */
+    val zone: ZoneId = ZoneOffset.UTC,
 ) {
     companion object {
         private val DAY = DateTimeFormatter.ofPattern("dd.MM", Locale.US).withZone(ZoneOffset.UTC)
