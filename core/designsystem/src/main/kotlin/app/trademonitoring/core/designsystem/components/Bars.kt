@@ -4,6 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -73,8 +78,11 @@ class TmNavItem(
 )
 
 /** The floating bottom navigation bar: glass, 68 dp high, 16 dp above the edge (plus the navigation bar inset). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TmBottomBar(items: List<TmNavItem>, modifier: Modifier = Modifier) {
+    // The keyboard needs the room, and a screen with a field can then pad by its height alone.
+    if (WindowInsets.isImeVisible) return
     val colors = TmTheme.colors
     Row(
         modifier
@@ -97,7 +105,8 @@ fun TmBottomBar(items: List<TmNavItem>, modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Box { item.icon() }
+                // A text or icon glyph takes the colour of the label.
+                CompositionLocalProvider(LocalContentColor provides tint) { Box { item.icon() } }
                 Text(item.label, style = TmTheme.typography.micro, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

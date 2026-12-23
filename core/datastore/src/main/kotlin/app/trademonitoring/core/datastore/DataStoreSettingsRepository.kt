@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.trademonitoring.core.domain.settings.AppSettings
 import app.trademonitoring.core.domain.settings.SettingsRepository
+import app.trademonitoring.core.domain.settings.isValidAccessToken
 import app.trademonitoring.core.domain.settings.normalizeServerUrl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -52,6 +53,17 @@ class DataStoreSettingsRepository(
 
     override suspend fun setAccessToken(token: String) {
         store.edit { it[ACCESS_TOKEN] = token.trim() }
+    }
+
+    override suspend fun setServerAccess(url: String, token: String): Boolean {
+        val normalized = normalizeServerUrl(url) ?: return false
+        val trimmed = token.trim()
+        if (!isValidAccessToken(trimmed)) return false
+        store.edit {
+            it[SERVER_URL] = normalized
+            it[ACCESS_TOKEN] = trimmed
+        }
+        return true
     }
 
     override suspend fun setLessEffects(enabled: Boolean) {

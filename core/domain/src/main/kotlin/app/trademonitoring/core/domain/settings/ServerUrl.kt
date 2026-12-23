@@ -16,6 +16,12 @@ fun normalizeServerUrl(raw: String): String? {
     return "$scheme://${match.groupValues[2]}$port${match.groupValues[4].trimEnd('/')}"
 }
 
+/**
+ * Whether [token] can travel in an HTTP header: visible ASCII only, or empty for a server that needs none.
+ * Anything else makes the HTTP client throw while it builds the request.
+ */
+fun isValidAccessToken(token: String): Boolean = token.all { it in '!'..'~' }
+
 /** The WebSocket address for a normalized REST base URL: `https` becomes `wss`, `http` becomes `ws`. */
 fun String.toWebSocketBase(): String = when {
     startsWith("https://") -> "wss://" + removePrefix("https://")
@@ -23,4 +29,4 @@ fun String.toWebSocketBase(): String = when {
     else -> this
 }
 
-private val URL_PATTERN = Regex("^([A-Za-z][A-Za-z0-9+.-]*)://([A-Za-z0-9.-]+|\\[[0-9A-Fa-f:]+])(:\\d{1,5})?((?:/[^\\s?#]*)?)$")
+private val URL_PATTERN = Regex("^([A-Za-z][A-Za-z0-9+.-]*)://((?:[A-Za-z0-9_-]+\\.)*[A-Za-z0-9_-]+\\.?|\\[[0-9A-Fa-f:]+])(:\\d{1,5})?((?:/[^\\s?#]*)?)$")

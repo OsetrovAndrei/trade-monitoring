@@ -15,5 +15,11 @@ interface SettingsRepository {
 
     suspend fun setAccessToken(token: String)
 
+    /**
+     * Stores the address and the token in one write, so nobody sees the new address with the old token. Returns false
+     * and keeps both if the address or the token is invalid, see [normalizeServerUrl] and [isValidAccessToken].
+     */
+    suspend fun setServerAccess(url: String, token: String): Boolean
+
     suspend fun setLessEffects(enabled: Boolean)
 }

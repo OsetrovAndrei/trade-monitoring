@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -157,6 +158,7 @@ private fun ConnectionStatus(check: ConnectionCheck) {
         ConnectionCheck.NotChecked -> return
         ConnectionCheck.Checking -> stringResource(R.string.settings_checking) to colors.text.secondary
         ConnectionCheck.InvalidAddress -> stringResource(R.string.settings_invalid_address) to colors.market.down
+        ConnectionCheck.InvalidToken -> stringResource(R.string.settings_invalid_token) to colors.market.down
         is ConnectionCheck.Done -> when (val result = check.result) {
             is ProbeResult.Reachable -> stringResource(R.string.settings_connected, result.latencyMs) to colors.market.up
             is ProbeResult.HttpError -> stringResource(R.string.settings_http_error, result.status) to colors.market.down
@@ -226,7 +228,8 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onCheck
             Text(title, style = TmTheme.typography.bodyStrong, color = TmTheme.colors.text.primary)
             Text(subtitle, style = TmTheme.typography.caption, color = TmTheme.colors.text.secondary)
         }
-        TmSwitch(checked = checked, onCheckedChange = onCheckedChange)
+        // The row is the one control for TalkBack; the switch only shows the state.
+        TmSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.clearAndSetSemantics {})
     }
 }
 

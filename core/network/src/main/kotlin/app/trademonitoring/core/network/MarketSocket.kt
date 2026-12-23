@@ -266,7 +266,12 @@ class MarketSocket(
             }
         }
 
-        val conn = transport.connect(url, headers, listener)
+        val conn = try {
+            transport.connect(url, headers, listener)
+        } catch (e: IllegalArgumentException) {
+            // A saved address or token that cannot go into a request: a failed connection, not a crash.
+            return@coroutineScope false
+        }
         try {
             val ready = awaitFirst(opened, closed)
             if (!ready) return@coroutineScope false

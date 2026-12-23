@@ -21,6 +21,7 @@ sealed interface ConnectionCheck {
     data object NotChecked : ConnectionCheck
     data object Checking : ConnectionCheck
     data object InvalidAddress : ConnectionCheck
+    data object InvalidToken : ConnectionCheck
     data class Done(val result: ProbeResult) : ConnectionCheck
 }
 

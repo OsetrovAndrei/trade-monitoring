@@ -100,6 +100,19 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `a token that cannot go into a header is refused and nothing is saved`() = runTest {
+        val vm = viewModel()
+
+        vm.onEvent(SettingsEvent.ServerUrlChanged("http://other"))
+        vm.onEvent(SettingsEvent.AccessTokenChanged("токен"))
+        vm.onEvent(SettingsEvent.SaveAndCheck)
+
+        assertEquals(ConnectionCheck.InvalidToken, vm.state.value.connection)
+        assertEquals(AppSettings(), settings.settings.first())
+        assertTrue(checkedAddresses.isEmpty())
+    }
+
+    @Test
     fun `editing a field drops a running check`() = runTest {
         answer = CompletableDeferred()
         val vm = viewModel()

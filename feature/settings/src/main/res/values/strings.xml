@@ -14,6 +14,7 @@
     <string name="settings_http_error">Сервер ответил ошибкой %1$d</string>
     <string name="settings_unreachable">Сервер недоступен</string>
     <string name="settings_invalid_address">Неверный адрес, он не сохранён</string>
+    <string name="settings_invalid_token">Токен не подходит: только латиница, цифры и знаки без пробелов. Не сохранён</string>
     <string name="settings_section_appearance">Внешний вид</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_soon">%1$s · скоро</string>

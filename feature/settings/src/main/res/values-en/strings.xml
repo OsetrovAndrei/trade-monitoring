@@ -14,6 +14,7 @@
     <string name="settings_http_error">The server answered with error %1$d</string>
     <string name="settings_unreachable">The server is unreachable</string>
     <string name="settings_invalid_address">Invalid address, not saved</string>
+    <string name="settings_invalid_token">Invalid token: Latin letters, digits and symbols without spaces only. Not saved</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_soon">%1$s · soon</string>

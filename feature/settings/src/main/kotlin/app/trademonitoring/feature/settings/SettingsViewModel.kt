@@ -3,6 +3,8 @@ package app.trademonitoring.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.trademonitoring.core.domain.settings.SettingsRepository
+import app.trademonitoring.core.domain.settings.isValidAccessToken
+import app.trademonitoring.core.domain.settings.normalizeServerUrl
 import app.trademonitoring.core.network.ServerProbe
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -68,11 +71,19 @@ class SettingsViewModel @Inject constructor(
         check?.cancel()
         check = viewModelScope.launch {
             val typed = draft.value
-            if (typed.serverUrl != null && !settings.setServerUrl(typed.serverUrl)) {
-                draft.update { it.copy(connection = ConnectionCheck.InvalidAddress) }
+            val saved = settings.settings.first()
+            val url = typed.serverUrl ?: saved.serverUrl
+            val token = typed.accessToken ?: saved.accessToken
+            val error = when {
+                normalizeServerUrl(url) == null -> ConnectionCheck.InvalidAddress
+                !isValidAccessToken(token.trim()) -> ConnectionCheck.InvalidToken
+                else -> null
+            }
+            if (error != null) {
+                draft.update { it.copy(connection = error) }
                 return@launch
             }
-            if (typed.accessToken != null) settings.setAccessToken(typed.accessToken)
+            if (typed.serverUrl != null || typed.accessToken != null) settings.setServerAccess(url, token)
             // Saved: the fields go back to following the settings, which show the normalized address.
             draft.value = Draft(connection = ConnectionCheck.Checking)
             val result = probe.check()
