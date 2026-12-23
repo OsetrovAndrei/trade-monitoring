@@ -14,7 +14,8 @@ import kotlinx.serialization.json.Json
 sealed interface ClientMessage {
     /**
      * Ticks for [symbols]; with [timeframes], also live candles of those timeframes for every subscribed symbol.
-     * Both lists add to what the connection already has.
+     * Both lists add to what the connection already has. The forming candles of what was added follow the
+     * [ServerMessage.Subscribed] answer at once, when the server has them, so a quiet symbol does not wait for a trade.
      */
     @Serializable
     @SerialName("subscribe")

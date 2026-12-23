@@ -81,4 +81,28 @@ class RealtimeGatewayTest {
             assertEquals(ServerMessage.CandleUpdate(minute), update)
         }
     }
+
+    /** A quiet symbol may not trade for hours: without its forming candle the chart would show an old close. */
+    @Test
+    fun `a subscriber gets the forming candles at once`() = testApplication {
+        val bus = InMemoryEventBus()
+        val btc = Symbol("BYBIT:BTCUSDT")
+        fun forming(tf: Timeframe) = Candle(btc, tf, 0, 1.0, 2.0, 0.5, 1.5, 10.0, closed = false)
+        application { installRealtimeGateway(bus) { symbol, tf -> forming(tf).takeIf { symbol == btc } } }
+        val ws = createClient { install(WebSockets) }
+
+        ws.webSocket("/ws/v1/market") {
+            suspend fun subscribe(symbols: List<Symbol>, vararg timeframes: Timeframe) =
+                send(Frame.Text(ContractJson.encodeToString(ClientMessage.serializer(), ClientMessage.Subscribe(symbols, timeframes.toList()))))
+            suspend fun receive() = ContractJson.decodeFromString(ServerMessage.serializer(), (incoming.receive() as Frame.Text).readText())
+
+            subscribe(listOf(btc), Timeframe.H1)
+            assertEquals(ServerMessage.Subscribed(listOf(btc), listOf(Timeframe.H1)), receive())
+            assertEquals(ServerMessage.CandleUpdate(forming(Timeframe.H1)), receive())
+
+            subscribe(emptyList(), Timeframe.H1, Timeframe.M1) // only the added timeframe is sent
+            assertEquals(ServerMessage.Subscribed(listOf(btc), listOf(Timeframe.M1, Timeframe.H1)), receive())
+            assertEquals(ServerMessage.CandleUpdate(forming(Timeframe.M1)), receive())
+        }
+    }
 }

@@ -69,7 +69,7 @@ fun Application.marketModule(
         },
         onStop = aggregator::forget,
     )
-    installRealtimeGateway(bus, onDemand)
+    installRealtimeGateway(bus, onDemand, aggregator::forming)
     installExchangeStatus(feeds)
     startIngestion(feeds, bus)
     startCandlePublisher(bus, aggregator, repair = { venueCandle(adapters[it.symbol.exchange], it, rest[it.symbol.exchange]) })

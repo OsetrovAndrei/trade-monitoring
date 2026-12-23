@@ -30,6 +30,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 enum class ConnectionState { DISCONNECTED, CONNECTING, CONNECTED }
@@ -42,7 +43,10 @@ enum class ConnectionState { DISCONNECTED, CONNECTING, CONNECTED }
 interface LiveMarket {
     val state: StateFlow<ConnectionState>
 
-    /** Updates of one candle series (the forming candle about once a second, then its closed version). */
+    /**
+     * Updates of one candle series (the forming candle about once a second, then its closed version). The current
+     * forming candle comes first, when there is one.
+     */
     fun candleUpdates(symbol: Symbol, timeframe: Timeframe): Flow<Candle>
 
     /** Price ticks of [symbols]. */
@@ -81,6 +85,12 @@ class MarketSocket(
     private val _state = MutableStateFlow(ConnectionState.DISCONNECTED)
     override val state: StateFlow<ConnectionState> = _state
 
+    /**
+     * The forming candle of every subscribed series. The server sends it only on subscribe, so a second collector of
+     * the same series (the full-screen chart of a slot) gets it from here.
+     */
+    private val forming = ConcurrentHashMap<Pair<Symbol, Timeframe>, Candle>()
+
     private val messages = MutableSharedFlow<ServerMessage>(
         extraBufferCapacity = 512,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -110,7 +120,7 @@ class MarketSocket(
     }
 
     override fun candleUpdates(symbol: Symbol, timeframe: Timeframe): Flow<Candle> =
-        stream(listOf(symbol), listOf(timeframe)) { message ->
+        stream(listOf(symbol), listOf(timeframe), first = { forming[symbol to timeframe]?.let(ServerMessage::CandleUpdate) }) { message ->
             (message as? ServerMessage.CandleUpdate)?.candle?.takeIf { it.symbol == symbol && it.timeframe == timeframe }
         }
 
@@ -124,10 +134,12 @@ class MarketSocket(
     /**
      * Server messages picked by [pick], while collected: holds a subscription to [symbols] and [timeframes] and keeps
      * the connection running. The subscription starts once the collector listens, so no update in between is lost.
+     * [first] is what the collector gets before them.
      */
     private fun <T : Any> stream(
         symbols: Collection<Symbol>,
         timeframes: Collection<Timeframe>,
+        first: () -> ServerMessage? = { null },
         pick: (ServerMessage) -> T?,
     ): Flow<T> = flow {
         var holding = false
@@ -136,6 +148,7 @@ class MarketSocket(
                 .onSubscription {
                     acquire(symbols, timeframes)
                     holding = true
+                    first()?.let { emit(it) }
                 }
                 .collect { message -> pick(message)?.let { emit(it) } }
         } finally {
@@ -201,6 +214,7 @@ class MarketSocket(
             val oldSymbols = symbols.distinct().filter { this.symbols.drop(it) }
             val oldTimeframes = timeframes.distinct().filter { this.timeframes.drop(it) }
             if (oldSymbols.isNotEmpty() || oldTimeframes.isNotEmpty()) {
+                forming.keys.removeAll { (symbol, timeframe) -> symbol in oldSymbols || timeframe in oldTimeframes }
                 send(ClientMessage.Unsubscribe(oldSymbols, oldTimeframes))
             }
         }
@@ -258,6 +272,7 @@ class MarketSocket(
             override fun onMessage(text: String) {
                 received.set(true)
                 val message = runCatching { ContractJson.decodeFromString(ServerMessage.serializer(), text) }.getOrNull()
+                if (message is ServerMessage.CandleUpdate) remember(message.candle)
                 if (message != null) messages.tryEmit(message)
             }
 
@@ -301,7 +316,18 @@ class MarketSocket(
             true
         } finally {
             synchronized(lock) { if (connection === conn) connection = null }
+            forming.clear() // they get old from here; the next connection brings new ones
             conn.close()
+        }
+    }
+
+    private fun remember(candle: Candle) {
+        forming.compute(candle.symbol to candle.timeframe) { _, known ->
+            when {
+                known != null && candle.openTimeMs < known.openTimeMs -> known // the late close of an earlier candle
+                candle.closed -> null
+                else -> candle
+            }
         }
     }
 

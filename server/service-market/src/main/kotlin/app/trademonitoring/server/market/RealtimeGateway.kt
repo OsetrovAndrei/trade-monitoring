@@ -34,19 +34,28 @@ const val MAX_SUBSCRIPTIONS = 64
 /**
  * WebSocket `/ws/v1/market`: the client keeps one connection and subscribes only to visible symbols.
  * [onDemand] hears which symbols are watched, to stream the ones no configured feed has.
- * Throttling, Redis snapshots and the ContentPreferences.allows filter are added in weeks 6–8.
+ * [forming] gives the current candle of a series, sent on subscribe: the next update of a quiet symbol may be hours away.
+ * Throttling and the ContentPreferences.allows filter are added in weeks 6–8.
  */
-fun Application.installRealtimeGateway(bus: EventBus, onDemand: OnDemandStreams? = null) {
+fun Application.installRealtimeGateway(
+    bus: EventBus,
+    onDemand: OnDemandStreams? = null,
+    forming: (Symbol, Timeframe) -> Candle? = { _, _ -> null },
+) {
     install(WebSockets) {
         pingPeriod = 15.seconds
         timeout = 30.seconds
     }
     routing {
-        webSocket("/ws/v1/market") { handleClient(bus, onDemand) }
+        webSocket("/ws/v1/market") { handleClient(bus, onDemand, forming) }
     }
 }
 
-private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus, onDemand: OnDemandStreams?) {
+private suspend fun DefaultWebSocketServerSession.handleClient(
+    bus: EventBus,
+    onDemand: OnDemandStreams?,
+    forming: (Symbol, Timeframe) -> Candle?,
+) {
     val subscriptions = ConcurrentHashMap.newKeySet<Symbol>()
     val timeframes = ConcurrentHashMap.newKeySet<Timeframe>()
 
@@ -76,9 +85,15 @@ private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus, on
                     if (subscriptions.size + message.symbols.size > MAX_SUBSCRIPTIONS) {
                         send(ServerMessage.Error("too_many_subscriptions", "At most $MAX_SUBSCRIPTIONS symbols"))
                     } else {
-                        onDemand?.acquire(message.symbols.filter { subscriptions.add(it) })
-                        timeframes += message.timeframes
+                        val newSymbols = message.symbols.filter { subscriptions.add(it) }
+                        val newTimeframes = message.timeframes.filter { timeframes.add(it) }
+                        onDemand?.acquire(newSymbols)
                         send(ServerMessage.Subscribed(subscriptions.toList(), timeframes.sorted()))
+                        for (symbol in subscriptions) {
+                            for (timeframe in if (symbol in newSymbols) timeframes else newTimeframes) {
+                                forming(symbol, timeframe)?.let { send(ServerMessage.CandleUpdate(it)) }
+                            }
+                        }
                     }
                 }
                 is ClientMessage.Unsubscribe -> {

@@ -16,6 +16,8 @@ import app.trademonitoring.core.ui.ChartOverlay
 import app.trademonitoring.core.ui.mergeMarkers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +26,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -102,6 +103,7 @@ class ChartSlotEngine(
         class Live(val candle: Candle) : SeriesEvent
         class Trades(val trades: List<Tick>) : SeriesEvent
         data object Connected : SeriesEvent
+        data object Disconnected : SeriesEvent
         data object SourceFailed : SeriesEvent
         data object RefreshRequested : SeriesEvent
         class Refreshed(val ok: Boolean) : SeriesEvent
@@ -118,6 +120,7 @@ class ChartSlotEngine(
      *   so that a busy pair does not redraw the chart on every trade.
      * - When the connection comes back, or comes up after the first refresh failed, the newest page is refreshed: a quiet
      *   instrument may get no live candle for hours, and would stay offline and incomplete until then.
+     * - A connection that stays down for [OFFLINE_AFTER_MS] marks the series offline, since its price stands still.
      * - A live candle that leaves a gap after the newest one (the socket was down meanwhile and the server sends no
      *   snapshot on resubscribe) refreshes the newest page, so the candles closed in between are filled in.
      * - A failed scroll-back blocks further requests for a growing delay, so a chart parked at its oldest candle
@@ -146,7 +149,21 @@ class ChartSlotEngine(
                 delay(TRADES_EVERY_MS)
             }
         }
-        launch { candles.connected.filter { it }.collect { events.send(SeriesEvent.Connected) } }
+        launch {
+            var offlineTimer: Job? = null
+            candles.connected.collect { connected ->
+                offlineTimer?.cancelAndJoin() // so a late Disconnected never follows Connected
+                offlineTimer = null
+                if (connected) {
+                    events.send(SeriesEvent.Connected)
+                } else {
+                    offlineTimer = launch {
+                        delay(OFFLINE_AFTER_MS)
+                        events.send(SeriesEvent.Disconnected)
+                    }
+                }
+            }
+        }
         launch { olderRequests.collect { events.send(SeriesEvent.OlderRequested) } }
         launch { retries.onStart { emit(Unit) }.collect { events.send(SeriesEvent.RefreshRequested) } }
 
@@ -158,6 +175,7 @@ class ChartSlotEngine(
         var refreshedOnce = false
         var refreshFailed = false
         var wasConnected = false
+        var disconnected = false
         var connectedMeanwhile = false // during a refresh, which may have failed just before
         var loadingOlder = false
         var hasMore = true
@@ -203,7 +221,9 @@ class ChartSlotEngine(
                 }
                 SeriesEvent.SourceFailed -> sourceFailed = true
                 is SeriesEvent.Trades -> event.trades.forEach(buffer::addTrade)
+                SeriesEvent.Disconnected -> disconnected = true
                 SeriesEvent.Connected -> {
+                    disconnected = false
                     connectedMeanwhile = refreshing
                     if (wasConnected || refreshFailed || olderBlocked) retry()
                     wasConnected = true
@@ -255,7 +275,7 @@ class ChartSlotEngine(
                     candles = buffer.snapshot(),
                     revision = buffer.revision,
                     loading = buffer.isEmpty && (refreshing || !historyLoaded),
-                    offline = refreshFailed || sourceFailed || olderFailures > 0,
+                    offline = disconnected || refreshFailed || sourceFailed || olderFailures > 0,
                     loadingOlder = loadingOlder,
                     // While blocked, the chart must not ask again; it asks once the block is lifted.
                     hasMore = hasMore && !olderBlocked,
@@ -272,6 +292,9 @@ private fun backoffMs(attempt: Int): Long = backoffMs(attempt.toLong())
 
 /** How often trades reach the chart: often enough to look live, rarely enough for nine charts on an old tablet. */
 private const val TRADES_EVERY_MS = 100L
+
+/** Long enough for the first connect and for one quick reconnect, so neither flashes "offline". */
+private const val OFFLINE_AFTER_MS = 3_000L
 
 /** One page before the newest one is enough for a day of 1m candles; the rest is slack for holes. */
 private const val DAY_PAGES = 3

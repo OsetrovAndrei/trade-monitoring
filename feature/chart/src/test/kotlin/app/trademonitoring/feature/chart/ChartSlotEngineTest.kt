@@ -336,4 +336,26 @@ class ChartSlotEngineTest {
         val holed = hourly.take(3) + hourly.takeLast(3).map { it.copy(timeMs = it.timeMs + 9 * 24 * Timeframe.H1.millis) }
         assertNull(changePercent(holed, Timeframe.H1.millis))
     }
+
+    /** Without the mark a price that stands still looks live; a short break must not flash it. */
+    @Test
+    fun `a connection that stays down marks the series offline until it is back`() = runTest {
+        repo.cache.value = candles(1L..3L)
+        engine().test {
+            awaitUntil { it.candles.size == 3 && !it.loading }
+
+            repo.connected.value = false
+            testScheduler.advanceTimeBy(2_000)
+            repo.connected.value = true // a short break
+            testScheduler.advanceUntilIdle()
+            assertFalse(expectMostRecentItem().offline)
+
+            repo.connected.value = false
+            testScheduler.advanceTimeBy(3_100)
+            assertTrue(awaitUntil { it.offline }.candles.isNotEmpty())
+            repo.connected.value = true
+            awaitUntil { !it.offline }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }
