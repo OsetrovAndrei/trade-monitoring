@@ -23,7 +23,7 @@ class ChartSlotContent @Inject constructor() : SlotContent {
     @Composable
     override fun Content(slot: SlotParams, actions: SlotActions, modifier: Modifier) {
         val viewModel: ChartSlotViewModel = hiltViewModel(key = "chart-slot-${slot.slotId}")
-        LaunchedEffect(slot.symbol, slot.timeframe) { viewModel.show(slot.symbol, slot.timeframe) }
+        LaunchedEffect(slot.symbol, slot.timeframe, slot.slotId) { viewModel.show(slot.symbol, slot.timeframe, slot.slotId) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         ChartSlotScreen(
             state = state.forSlot(slot.symbol, slot.timeframe),
@@ -55,7 +55,7 @@ internal fun StandaloneChartRoute(
     val viewModel: ChartSlotViewModel = hiltViewModel(key = viewModelKey)
     var timeframeCode by rememberSaveable(viewModelKey) { mutableStateOf(initialTimeframe.code) }
     val timeframe = Timeframe.fromCode(timeframeCode) ?: initialTimeframe
-    LaunchedEffect(symbol, timeframe) { viewModel.show(symbol, timeframe) }
+    LaunchedEffect(symbol, timeframe, viewModelKey) { viewModel.show(symbol, timeframe, viewModelKey) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ChartSlotScreen(
         state = state.forSlot(symbol, timeframe),
