@@ -10,6 +10,7 @@
     <string name="watchlist_remove">Убрать</string>
     <string name="watchlist_no_lists">Списков пока нет. Нажмите «Новый список» или добавьте инструмент.</string>
     <string name="watchlist_empty">В этом списке пока пусто</string>
+    <string name="watchlist_offline">Нет связи с сервером</string>
     <string name="watchlist_no_price">—</string>
     <string name="watchlist_added_to_slot">%1$s добавлен в слот</string>
     <string name="watchlist_no_active_slot">Сначала выберите слот на сетке</string>

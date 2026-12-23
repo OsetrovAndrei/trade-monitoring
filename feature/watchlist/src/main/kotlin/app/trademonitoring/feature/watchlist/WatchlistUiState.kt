@@ -12,6 +12,8 @@ data class WatchlistUiState(
     val rows: List<QuoteRow> = emptyList(),
     /** False until the lists are read from the database, so the empty state does not flash. */
     val loaded: Boolean = false,
+    /** The server does not answer: prices are missing or old. */
+    val offline: Boolean = false,
     val notice: WatchlistNotice? = null,
 )
 

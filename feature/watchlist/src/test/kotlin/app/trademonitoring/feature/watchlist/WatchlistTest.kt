@@ -81,7 +81,7 @@ class QuoteTest {
                     CandleHistoryResponse(if (timeframe == Timeframe.M1) listOf(candle(symbol, 100.0, 101.0)) else emptyList()),
                 )
         }
-        val quote = RestQuoteSource(api).quotes(listOf(BTC)).first().getValue(BTC)
+        val quote = RestQuoteSource(api).quotes(listOf(BTC)).first().quotes.getValue(BTC)
         assertEquals(Quote(101.0, null), quote)
     }
 
@@ -109,16 +109,23 @@ class QuoteTest {
     fun `a failed symbol is absent and a later success fills it in`() = runTest {
         val api = CandleApi(mapOf(BTC to 120.0, ETH to null))
         val emitted = RestQuoteSource(api, refreshMs = 1_000).quotes(listOf(BTC, ETH)).take(1).toList()
-        assertEquals(setOf(BTC), emitted.single().keys)
-        assertEquals(20.0, assertNotNull(emitted.single().getValue(BTC).changePercent), 1e-9)
-        assertEquals(100.0, emitted.single().getValue(BTC).reference)
+        assertEquals(setOf(BTC), emitted.single().quotes.keys)
+        assertEquals(false, emitted.single().offline)
+        assertEquals(20.0, assertNotNull(emitted.single().quotes.getValue(BTC).changePercent), 1e-9)
+        assertEquals(100.0, emitted.single().quotes.getValue(BTC).reference)
+    }
+
+    @Test
+    fun `no answer at all marks the board offline`() = runTest {
+        val board = RestQuoteSource(CandleApi(emptyMap())).quotes(listOf(BTC, ETH)).first()
+        assertEquals(QuoteBoard(offline = true), board)
     }
 
     @Test
     fun `no symbols emits an empty map once without polling`() = runTest {
         val api = CandleApi(emptyMap())
         val emitted = RestQuoteSource(api).quotes(emptyList()).toList()
-        assertEquals(listOf(emptyMap()), emitted)
+        assertEquals(listOf(QuoteBoard()), emitted)
         assertEquals(0, api.calls)
     }
 }
@@ -126,18 +133,18 @@ class QuoteTest {
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveQuoteSourceTest {
     private val live = FakeLiveMarket()
-    private val base = QuoteSource { MutableStateFlow(mapOf(BTC to Quote(100.0, 10.0))) }
+    private val base = QuoteSource { MutableStateFlow(QuoteBoard(mapOf(BTC to Quote(100.0, 10.0)))) }
 
     @Test
     fun `without ticks the REST quotes pass through`() = runTest {
         val result = LiveQuoteSource(base, live, throttleMs = 100).quotes(listOf(BTC)).first()
-        assertEquals(Quote(100.0, 10.0), result.getValue(BTC))
+        assertEquals(Quote(100.0, 10.0), result.quotes.getValue(BTC))
     }
 
     @Test
     fun `a tick moves the price against the same reference`() = runTest(UnconfinedTestDispatcher()) {
         val seen = mutableListOf<Quote?>()
-        val job = backgroundScope.launch { LiveQuoteSource(base, live, throttleMs = 100).quotes(listOf(BTC)).collect { seen += it[BTC] } }
+        val job = backgroundScope.launch { LiveQuoteSource(base, live, throttleMs = 100).quotes(listOf(BTC)).collect { seen += it.quotes[BTC] } }
         live.send(Tick(BTC, 99.0, 1.0, 0))
         live.send(Tick(ETH, 5.0, 1.0, 0))
         testScheduler.advanceTimeBy(150)
@@ -156,8 +163,8 @@ class LiveQuoteWithoutHistoryTest {
     fun `a tick gives a price to a symbol without history`() = runTest(UnconfinedTestDispatcher()) {
         val live = FakeLiveMarket()
         val seen = mutableListOf<Quote?>()
-        val source = LiveQuoteSource({ MutableStateFlow(emptyMap()) }, live, throttleMs = 100)
-        val job = backgroundScope.launch { source.quotes(listOf(ETH)).collect { seen += it[ETH] } }
+        val source = LiveQuoteSource({ MutableStateFlow(QuoteBoard()) }, live, throttleMs = 100)
+        val job = backgroundScope.launch { source.quotes(listOf(ETH)).collect { seen += it.quotes[ETH] } }
         live.send(Tick(ETH, 5.0, 1.0, 0))
         testScheduler.advanceTimeBy(150)
         job.cancel()
@@ -172,7 +179,7 @@ class WatchlistViewModelTest {
     private val workspaces = FakeWorkspaceRepository()
     private val prices = MutableStateFlow(mapOf(BTC to Quote(100.0, 1.5)))
     private val requested = mutableListOf<List<Symbol>>()
-    private val source = QuoteSource { symbols -> requested += symbols; prices.map { it.filterKeys(symbols::contains) } }
+    private val source = QuoteSource { symbols -> requested += symbols; prices.map { QuoteBoard(it.filterKeys(symbols::contains)) } }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)

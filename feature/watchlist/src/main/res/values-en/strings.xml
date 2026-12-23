@@ -10,6 +10,7 @@
     <string name="watchlist_remove">Remove</string>
     <string name="watchlist_no_lists">No lists yet. Tap “New list” or add an instrument.</string>
     <string name="watchlist_empty">This list is empty</string>
+    <string name="watchlist_offline">No connection to the server</string>
     <string name="watchlist_no_price">—</string>
     <string name="watchlist_added_to_slot">%1$s added to the slot</string>
     <string name="watchlist_no_active_slot">Select a slot on the grid first</string>

@@ -78,6 +78,9 @@ fun WatchlistScreen(
                     TmButton(stringResource(R.string.watchlist_delete_list), onClick = { onDeleteList(selected) }, style = TmButtonStyle.Secondary)
                 }
             }
+            if (state.offline) {
+                Text(stringResource(R.string.watchlist_offline), style = TmTheme.typography.caption, color = TmTheme.colors.text.tertiary)
+            }
             val notice = state.notice
             if (notice != null) {
                 Text(noticeText(notice), style = TmTheme.typography.caption, color = TmTheme.colors.accent.text)
