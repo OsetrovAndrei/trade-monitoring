@@ -12,7 +12,7 @@ data class GridSpec(val columns: Int, val rows: Int, val cells: List<GridCell>) 
     fun transposed() = GridSpec(columns = rows, rows = columns, cells = cells.map { it.transposed() })
 }
 
-/** Below this shorter side (dp) the screen is a phone: the grid shows at most [PHONE_MAX_SLOTS] slots. */
+/** Below this smallest screen width (dp) the device is a phone: the grid shows at most [PHONE_MAX_SLOTS] slots. */
 const val PHONE_MIN_SIDE_DP = 600
 const val PHONE_MAX_SLOTS = 2
 
@@ -45,22 +45,27 @@ fun gridSpec(layout: Layout, landscape: Boolean): GridSpec {
     return if (landscape) wide else wide.transposed()
 }
 
-/** True for a phone: the shorter side of the screen is below [PHONE_MIN_SIDE_DP]. */
-fun isPhone(widthDp: Float, heightDp: Float): Boolean = minOf(widthDp, heightDp) < PHONE_MIN_SIDE_DP
+/**
+ * True for a phone. [smallestScreenDp] is the shorter side of the whole app window, not of the grid area: on a
+ * landscape tablet the bars leave the grid less than [PHONE_MIN_SIDE_DP] of height.
+ */
+fun isPhone(smallestScreenDp: Int): Boolean = smallestScreenDp < PHONE_MIN_SIDE_DP
+
+/** The layouts worth offering: a phone cannot show more than [PHONE_MAX_SLOTS] slots. */
+fun layoutChoices(phone: Boolean): List<Layout> =
+    Layout.entries.filter { !phone || it.slotCount <= PHONE_MAX_SLOTS }
+
+/** The entry of [layoutChoices] that matches what the grid shows for [layout]. */
+fun selectedChoice(layout: Layout, phone: Boolean): Layout =
+    if (phone && layout.slotCount > PHONE_MAX_SLOTS) Layout.TWO else layout
 
 /**
- * The grid for a screen of the given size. A phone shows one slot, or two for any bigger layout; the
+ * The grid for an area of [widthDp] by [heightDp] on a screen with [smallestScreenDp]. The area decides the
+ * orientation, the screen decides phone or tablet. A phone shows one slot, or two for any bigger layout; the
  * other slots keep their instruments and show again on a tablet.
  */
-fun gridSpecFor(layout: Layout, widthDp: Float, heightDp: Float): GridSpec {
-    val landscape = widthDp >= heightDp
-    val shown = if (isPhone(widthDp, heightDp)) {
-        if (layout.slotCount == 1) Layout.ONE else Layout.TWO
-    } else {
-        layout
-    }
-    return gridSpec(shown, landscape)
-}
+fun gridSpecFor(layout: Layout, widthDp: Float, heightDp: Float, smallestScreenDp: Int): GridSpec =
+    gridSpec(selectedChoice(layout, isPhone(smallestScreenDp)), landscape = widthDp >= heightDp)
 
 private fun uniform(columns: Int, rows: Int) = GridSpec(
     columns,

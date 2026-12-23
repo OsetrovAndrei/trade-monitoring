@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -56,6 +57,7 @@ fun WorkspaceScreen(
     picker: InstrumentPicker?,
     modifier: Modifier = Modifier,
 ) {
+    val smallestScreenDp = LocalConfiguration.current.smallestScreenWidthDp
     Column(modifier.fillMaxSize()) {
         TmTopBar(
             title = state.workspaceName.takeIf { it.isNotEmpty() && it != DEFAULT_WORKSPACE_NAME }
@@ -81,7 +83,7 @@ fun WorkspaceScreen(
                 if (fullscreen != null) {
                     SlotCell(fullscreen, state, onEvent, slotContent, hasPicker = picker != null, Modifier.fillMaxSize())
                 } else {
-                    val spec = gridSpecFor(state.layout, maxWidth.value, maxHeight.value)
+                    val spec = gridSpecFor(state.layout, maxWidth.value, maxHeight.value, smallestScreenDp)
                     GridLayout(spec, TmSize.chartGridGap, Modifier.fillMaxSize()) {
                         state.slots.take(spec.cells.size).forEach { slot ->
                             key(slot.index) {
@@ -103,7 +105,7 @@ fun WorkspaceScreen(
         )
     }
     if (state.layoutSheetOpen) {
-        LayoutSheet(current = state.layout, onSelect = { onEvent(WorkspaceEvent.SelectLayout(it)) }, onDismiss = { onEvent(WorkspaceEvent.DismissLayoutSheet) })
+        LayoutSheet(current = state.layout, phone = isPhone(smallestScreenDp), onSelect = { onEvent(WorkspaceEvent.SelectLayout(it)) }, onDismiss = { onEvent(WorkspaceEvent.DismissLayoutSheet) })
     }
 }
 
@@ -175,7 +177,7 @@ private fun EmptySlot(slot: Slot, hasPicker: Boolean, onActivate: () -> Unit, on
 }
 
 @Composable
-private fun LayoutSheet(current: GridLayoutKind, onSelect: (GridLayoutKind) -> Unit, onDismiss: () -> Unit) {
+private fun LayoutSheet(current: GridLayoutKind, phone: Boolean, onSelect: (GridLayoutKind) -> Unit, onDismiss: () -> Unit) {
     TmBottomSheet(onDismiss) {
         Text(
             stringResource(R.string.workspace_layout_title),
@@ -183,12 +185,14 @@ private fun LayoutSheet(current: GridLayoutKind, onSelect: (GridLayoutKind) -> U
             style = TmTheme.typography.dialogTitle,
             color = TmTheme.colors.text.primary,
         )
-        GridLayoutKind.entries.forEach { layout ->
+        val selected = selectedChoice(current, phone)
+        layoutChoices(phone).forEach { layout ->
             TmListRow(
                 title = stringResource(layout.labelRes()),
                 subtitle = stringResource(R.string.workspace_layout_slots, layout.slotCount),
-                selected = layout == current,
-                onClick = { onSelect(layout) },
+                selected = layout == selected,
+                // Tapping the marked row must not resize the workspace: on a phone it may stand for a bigger layout.
+                onClick = { if (layout == selected) onDismiss() else onSelect(layout) },
             )
         }
     }

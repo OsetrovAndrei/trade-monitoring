@@ -52,17 +52,38 @@ class GridGeometryTest {
 
     @Test
     fun phoneShowsAtMostTwoSlots() {
-        assertTrue(isPhone(400f, 800f))
-        assertFalse(isPhone(1280f, 800f))
-        assertEquals(1, gridSpecFor(Layout.ONE, 400f, 800f).cells.size)
-        assertEquals(2, gridSpecFor(Layout.NINE, 400f, 800f).cells.size)
+        assertTrue(isPhone(400))
+        assertFalse(isPhone(600))
+        assertEquals(1, gridSpecFor(Layout.ONE, 400f, 700f, smallestScreenDp = 400).cells.size)
+        assertEquals(2, gridSpecFor(Layout.NINE, 400f, 700f, smallestScreenDp = 400).cells.size)
         // A portrait phone stacks its two slots.
-        assertEquals(1 to 2, gridSpecFor(Layout.FOUR, 400f, 800f).let { it.columns to it.rows })
+        assertEquals(1 to 2, gridSpecFor(Layout.FOUR, 400f, 700f, smallestScreenDp = 400).let { it.columns to it.rows })
     }
 
     @Test
     fun tabletShowsTheWholeLayout() {
-        assertEquals(9, gridSpecFor(Layout.NINE, 1280f, 800f).cells.size)
-        assertEquals(6, gridSpecFor(Layout.ONE_PLUS_FIVE, 800f, 1280f).cells.size)
+        assertEquals(9, gridSpecFor(Layout.NINE, 1280f, 650f, smallestScreenDp = 800).cells.size)
+        assertEquals(6, gridSpecFor(Layout.ONE_PLUS_FIVE, 800f, 1100f, smallestScreenDp = 800).cells.size)
+    }
+
+    /** Tab S3 landscape: the top bar and the tabs leave the grid less than 600 dp of height. */
+    @Test
+    fun tabletStaysATabletWhenTheGridAreaIsLow() {
+        val spec = gridSpecFor(Layout.FOUR, 1000f, 590f, smallestScreenDp = 768)
+        assertEquals(4, spec.cells.size)
+        assertEquals(2 to 2, spec.columns to spec.rows)
+    }
+
+    @Test
+    fun phoneIsOfferedOnlyTheLayoutsItCanShow() {
+        assertEquals(listOf(Layout.ONE, Layout.TWO), layoutChoices(phone = true))
+        assertEquals(Layout.entries.toList(), layoutChoices(phone = false))
+    }
+
+    @Test
+    fun phoneMarksTheChoiceThatMatchesWhatItShows() {
+        assertEquals(Layout.TWO, selectedChoice(Layout.NINE, phone = true))
+        assertEquals(Layout.ONE, selectedChoice(Layout.ONE, phone = true))
+        assertEquals(Layout.NINE, selectedChoice(Layout.NINE, phone = false))
     }
 }
