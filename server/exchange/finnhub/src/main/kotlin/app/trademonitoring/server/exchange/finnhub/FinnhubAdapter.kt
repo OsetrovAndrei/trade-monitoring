@@ -26,6 +26,9 @@ class FinnhubAdapter(
     override val exchange = "FINNHUB"
     override val status = StreamStatusRegistry()
 
+    /** One connection per key on the free plan, so only the configured symbols stream. */
+    override val onDemand = false
+
     override fun trades(tickers: Collection<String>): Flow<Tick> {
         val unique = tickers.map { it.uppercase() }.distinct().take(MAX_SYMBOLS)
         if (unique.isEmpty() || apiKey.isBlank()) return emptyFlow()

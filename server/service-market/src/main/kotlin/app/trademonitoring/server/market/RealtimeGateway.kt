@@ -33,19 +33,20 @@ const val MAX_SUBSCRIPTIONS = 64
 
 /**
  * WebSocket `/ws/v1/market`: the client keeps one connection and subscribes only to visible symbols.
+ * [onDemand] hears which symbols are watched, to stream the ones no configured feed has.
  * Throttling, Redis snapshots and the ContentPreferences.allows filter are added in weeks 6–8.
  */
-fun Application.installRealtimeGateway(bus: EventBus) {
+fun Application.installRealtimeGateway(bus: EventBus, onDemand: OnDemandStreams? = null) {
     install(WebSockets) {
         pingPeriod = 15.seconds
         timeout = 30.seconds
     }
     routing {
-        webSocket("/ws/v1/market") { handleClient(bus) }
+        webSocket("/ws/v1/market") { handleClient(bus, onDemand) }
     }
 }
 
-private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus) {
+private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus, onDemand: OnDemandStreams?) {
     val subscriptions = ConcurrentHashMap.newKeySet<Symbol>()
     val timeframes = ConcurrentHashMap.newKeySet<Timeframe>()
 
@@ -75,13 +76,13 @@ private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus) {
                     if (subscriptions.size + message.symbols.size > MAX_SUBSCRIPTIONS) {
                         send(ServerMessage.Error("too_many_subscriptions", "At most $MAX_SUBSCRIPTIONS symbols"))
                     } else {
-                        subscriptions += message.symbols
+                        onDemand?.acquire(message.symbols.filter { subscriptions.add(it) })
                         timeframes += message.timeframes
                         send(ServerMessage.Subscribed(subscriptions.toList(), timeframes.sorted()))
                     }
                 }
                 is ClientMessage.Unsubscribe -> {
-                    subscriptions -= message.symbols.toSet()
+                    onDemand?.release(message.symbols.filter { subscriptions.remove(it) })
                     timeframes -= message.timeframes.toSet()
                     send(ServerMessage.Subscribed(subscriptions.toList(), timeframes.sorted()))
                 }
@@ -91,6 +92,7 @@ private suspend fun DefaultWebSocketServerSession.handleClient(bus: EventBus) {
     } catch (e: Exception) {
         log.debug("WebSocket closed: {}", e.message)
     } finally {
+        onDemand?.release(subscriptions.toList())
         forwarder.cancel()
         candleForwarder.cancel()
     }

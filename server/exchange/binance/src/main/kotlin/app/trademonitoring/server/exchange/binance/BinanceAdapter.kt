@@ -15,6 +15,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -44,7 +45,8 @@ class BinanceAdapter(
             StreamSpec(
                 name = "binance#$i",
                 url = streamUrl(chunk),
-                idleTimeout = 60.seconds,
+                // A connection for a few quiet pairs can be silent for minutes without being dead.
+                idleTimeout = if (chunk.size < QUIET_CHUNK) 5.minutes else 60.seconds,
                 parse = BinanceMessages::parse,
             )
         }
@@ -74,5 +76,6 @@ class BinanceAdapter(
 
     private companion object {
         const val MAX_KLINES = 1000
+        const val QUIET_CHUNK = 5
     }
 }
