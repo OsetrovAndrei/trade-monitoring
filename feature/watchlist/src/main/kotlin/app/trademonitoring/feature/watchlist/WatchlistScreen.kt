@@ -62,7 +62,7 @@ fun WatchlistScreen(
         Column(Modifier.padding(horizontal = TmSize.screenPadding), verticalArrangement = Arrangement.spacedBy(TmSpacing.md)) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(TmSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 items(state.lists, key = { it.id }) { tab ->
-                    TmChip(tab.name, selected = tab.id == state.selectedId, onClick = { onSelectList(tab.id) })
+                    TmChip(listTitle(tab.name), selected = tab.id == state.selectedId, onClick = { onSelectList(tab.id) })
                 }
                 item { TmChip(stringResource(R.string.watchlist_new_list), selected = false, onClick = { creating = !creating }) }
             }
@@ -93,6 +93,14 @@ fun WatchlistScreen(
         }
     }
 }
+
+/** The list made on the first "Add" is stored under its name in that language; it is shown in the current one. */
+@Composable
+private fun listTitle(name: String): String =
+    if (name in DEFAULT_LIST_NAMES) stringResource(R.string.watchlist_default_name) else name
+
+/** `watchlist_default_name` of every language. */
+private val DEFAULT_LIST_NAMES = setOf("Основной", "Main", "Основний")
 
 @Composable
 private fun Rows(rows: List<QuoteRow>, onAddToSlot: (Symbol) -> Unit, onRemove: (Symbol) -> Unit) {

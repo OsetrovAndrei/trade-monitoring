@@ -33,6 +33,15 @@ data class TimeRange(val fromMs: Long, val toMs: Long) {
     }
 }
 
+/**
+ * The pan limit of a chart over candles from [firstMs] to [lastMs]: at most half a screen empty before the oldest and
+ * a tenth after the newest. When the data is too short for both, it stays at the right edge.
+ */
+fun TimeRange.clampToData(firstMs: Long, lastMs: Long): TimeRange {
+    val to = toMs.coerceAtLeast(firstMs + widthMs / 2).coerceAtMost(lastMs + widthMs / 10)
+    return if (to == toMs) this else TimeRange(to - widthMs, to)
+}
+
 /** Maps time to the x coordinate inside a plot [widthPx] wide and back. */
 class TimeScale(val range: TimeRange, val widthPx: Float) {
     fun xOf(timeMs: Long): Float = ((timeMs - range.fromMs).toDouble() / range.widthMs * widthPx).toFloat()
