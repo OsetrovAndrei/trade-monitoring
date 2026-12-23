@@ -64,6 +64,8 @@ private const val LOAD_OLDER_MARGIN_BARS = 20
 private val LOW_SLOT_HEIGHT = 320.dp
 // Lower than LOW_SLOT_HEIGHT: one of two portrait slots on a Redmi 9 is about 305 dp and has room for the panes.
 private val NO_PANES_SLOT_HEIGHT = 260.dp
+// The portrait 9-grid of a tablet is narrow (about 240 dp) rather than low.
+private val NO_PANES_SLOT_WIDTH = 260.dp
 
 /**
  * A chart slot, stateless: header (instrument, timeframe, price, change, menu) and the chart.
@@ -95,9 +97,10 @@ internal fun ChartSlotScreen(
     ) {
         // A small slot of the 9-grid drops the axes and the volume; full screen always shows everything.
         val small = !isFullscreen && (maxWidth < 240.dp || maxHeight < 180.dp)
-        // A low slot (a phone in landscape, the 9-grid) has no room for the RSI and MACD panes; full screen shows them.
+        // A low or narrow slot (a phone in landscape, the 9-grid) has no room for the RSI and MACD panes; full screen shows them.
         val low = maxHeight < LOW_SLOT_HEIGHT
-        val hidePanes = state.hidePanesInLowSlots && !isFullscreen && maxHeight < NO_PANES_SLOT_HEIGHT
+        val hidePanes = state.hidePanesInLowSlots && !isFullscreen &&
+            (maxHeight < NO_PANES_SLOT_HEIGHT || maxWidth < NO_PANES_SLOT_WIDTH)
         Column(Modifier.fillMaxSize()) {
             SlotHeader(
                 state = state,

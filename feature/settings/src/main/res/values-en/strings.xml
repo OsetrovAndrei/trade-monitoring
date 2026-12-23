@@ -20,7 +20,7 @@
     <string name="settings_theme_soon">%1$s · soon</string>
     <string name="settings_less_effects">Less effects</string>
     <string name="settings_less_effects_hint">No glass blur. Always on for Android 9–11</string>
-    <string name="settings_hide_panes">Hide RSI and MACD in low slots</string>
+    <string name="settings_hide_panes">Hide RSI and MACD in small slots</string>
     <string name="settings_hide_panes_hint">Full screen always shows them</string>
     <string name="settings_section_language">Language</string>
     <string name="settings_section_content">Content</string>
