@@ -34,8 +34,8 @@ class KrakenInstrumentSource(private val http: HttpClient, private val restUrl: 
 
     private fun instrument(wsname: String): Instrument? {
         val ticker = KrakenSymbols.ticker(wsname) ?: return null
-        // Regional listings such as `AIR.FRx` are left out: a dot would split the bus subject of the ticker.
-        if ('.' in ticker) return null
+        // Only what the adapter can stream and backfill.
+        if (KrakenSymbols.pair(ticker) == null) return null
         val symbol = Symbol.parseOrNull("$exchange:$ticker") ?: return null
         val (base, quote) = wsname.uppercase().split('/')
         val stock = base.removeSuffix("X")

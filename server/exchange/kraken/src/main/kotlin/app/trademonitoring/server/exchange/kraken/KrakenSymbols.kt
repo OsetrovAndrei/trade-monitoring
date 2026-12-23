@@ -15,9 +15,13 @@ object KrakenSymbols {
         return (parts[0] + parts[1]).uppercase()
     }
 
-    /** `AAPLXUSD` to `AAPLx/USD`; null when the ticker is not an xStock pair. */
+    /**
+     * `AAPLXUSD` to `AAPLx/USD`; null when the ticker is not an xStock pair the adapter can serve.
+     * Regional listings such as `AIR.FRx` are not: a dot would split the bus subject of the ticker.
+     */
     fun pair(ticker: String): String? {
         val upper = ticker.trim().uppercase()
+        if ('.' in upper) return null
         val quote = QUOTES.firstOrNull { upper.endsWith(it) } ?: return null
         val base = upper.removeSuffix(quote)
         if (base.length < 2 || !base.endsWith('X')) return null

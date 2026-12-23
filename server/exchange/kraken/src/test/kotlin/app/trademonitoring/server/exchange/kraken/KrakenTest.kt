@@ -38,6 +38,7 @@ class KrakenTest {
         assertEquals("AAPLXUSD", KrakenSymbols.ticker("AAPLx/USD"))
         assertEquals("NFLXx/USDT", KrakenSymbols.pair("NFLXXUSDT"))
         assertNull(KrakenSymbols.pair("BTCUSD"))
+        assertNull(KrakenSymbols.pair("AIR.FRXUSD"))
         assertNull(KrakenSymbols.ticker("BTC/USD"))
     }
 
@@ -96,7 +97,7 @@ class KrakenTest {
     @Test
     fun `catalog links each xStock to its stock`() = runTest {
         val body = """{"error":[],"result":{
-            "AAPLxUSD":{"wsname":"AAPLx/USD"},"AIR.FRxUSD":{"wsname":"AIR.FRx/USD"},"XXBTZUSD":{"wsname":"XBT/USD"}}}"""
+            "AAPLxUSD":{"wsname":"AAPLx/USD"},"AIR.FRxUSD":{"wsname":"AIR.FRx/USD"},"AAPLxCHF":{"wsname":"AAPLx/CHF"},"XXBTZUSD":{"wsname":"XBT/USD"}}}"""
         val source = KrakenInstrumentSource(HttpClient(MockEngine { respond(body) }))
 
         val instrument = source.instruments().single()
