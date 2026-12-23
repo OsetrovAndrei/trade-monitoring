@@ -2,7 +2,9 @@ package app.trademonitoring.feature.watchlist
 
 import app.trademonitoring.core.navigation.DebugDemo
 import app.trademonitoring.core.navigation.NavEntryContribution
+import app.trademonitoring.core.navigation.TopLevelDestination
 import app.trademonitoring.core.navigation.WatchlistKey
+import androidx.compose.material3.Text
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,6 +20,16 @@ object WatchlistModule {
     fun navEntries(): NavEntryContribution = NavEntryContribution { scope ->
         scope.entry<WatchlistKey> { WatchlistRoute() }
     }
+
+    /** The "Lists" tab of the bottom bar, next to the charts. */
+    @Provides
+    @IntoSet
+    fun watchlistTab(): TopLevelDestination = TopLevelDestination(
+        key = WatchlistKey,
+        order = 1,
+        labelRes = R.string.watchlist_tab,
+        icon = { Text("★") },
+    )
 
     @Provides
     @IntoSet

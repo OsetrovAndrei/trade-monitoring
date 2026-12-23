@@ -14,4 +14,5 @@
     <string name="watchlist_added_to_slot">%1$s додано до слота</string>
     <string name="watchlist_no_active_slot">Спершу виберіть слот на сітці</string>
     <string name="watchlist_demo_title">Списки спостереження</string>
+    <string name="watchlist_tab">Списки</string>
 </resources>

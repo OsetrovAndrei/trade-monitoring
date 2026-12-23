@@ -3,7 +3,9 @@ package app.trademonitoring.feature.search
 import app.trademonitoring.core.navigation.DebugDemo
 import app.trademonitoring.core.navigation.NavEntryContribution
 import app.trademonitoring.core.navigation.SearchKey
+import app.trademonitoring.core.navigation.TopLevelDestination
 import app.trademonitoring.core.ui.InstrumentPicker
+import androidx.compose.material3.Text
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -24,6 +26,16 @@ abstract class SearchModule {
         fun navEntries(): NavEntryContribution = NavEntryContribution { scope ->
             scope.entry<SearchKey> { SearchRoute() }
         }
+
+        /** The "Search" tab of the bottom bar, after the lists. */
+        @Provides
+        @IntoSet
+        fun searchTab(): TopLevelDestination = TopLevelDestination(
+            key = SearchKey,
+            order = 2,
+            labelRes = R.string.search_tab,
+            icon = { Text("⌕") },
+        )
 
         @Provides
         @IntoSet
