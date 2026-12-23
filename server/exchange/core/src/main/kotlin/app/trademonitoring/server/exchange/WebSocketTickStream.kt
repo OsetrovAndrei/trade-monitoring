@@ -22,6 +22,11 @@ import kotlin.time.Duration.Companion.seconds
 
 private val log = LoggerFactory.getLogger("ExchangeStream")
 
+private val SECRET_PARAMETER = Regex("""\b(token|apikey|api_key)=[^&\s"'\]\)]+""", RegexOption.IGNORE_CASE)
+
+/** Hides API keys carried in URLs, which also end up in exception messages. */
+internal fun redactSecrets(text: String): String = SECRET_PARAMETER.replace(text) { "${it.groupValues[1]}=***" }
+
 /** Client heartbeat: what to send to the exchange and how often, so it keeps the connection open. */
 data class Heartbeat(val interval: Duration, val message: String)
 
@@ -66,7 +71,7 @@ private fun HttpClient.singleStream(spec: StreamSpec, status: StreamStatusRegist
         firstAttempt = false
         try {
             webSocket(spec.url) {
-                log.info("{}: connected to {}", spec.name, spec.url)
+                log.info("{}: connected to {}", spec.name, redactSecrets(spec.url))
                 status.update(spec.name) { it.copy(connected = true, lastError = null) }
                 spec.onOpen(this)
                 val pinger = spec.heartbeat?.let { hb ->
@@ -101,8 +106,9 @@ private fun HttpClient.singleStream(spec: StreamSpec, status: StreamStatusRegist
             status.update(spec.name) { it.copy(connected = false) }
             throw e
         } catch (e: Exception) {
-            log.warn("{}: connection failed: {}", spec.name, e.message ?: e::class.simpleName)
-            status.update(spec.name) { it.copy(connected = false, lastError = e.message ?: e::class.simpleName) }
+            val error = e.message?.let(::redactSecrets) ?: e::class.simpleName
+            log.warn("{}: connection failed: {}", spec.name, error)
+            status.update(spec.name) { it.copy(connected = false, lastError = error) }
         }
         delay(backoff.next())
     }

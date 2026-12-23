@@ -33,10 +33,10 @@ class WiringTest {
     private val http = HttpClient()
 
     @Test
-    fun `binance and bybit are found on the classpath and stream by default`() {
+    fun `the default exchanges are found on the classpath, Finnhub silent without a key`() {
         val feeds = createFeeds(MarketConfig.fromEnv(emptyMap()), http)
-        assertEquals(listOf("BINANCE", "BYBIT"), feeds.map { it.adapter.exchange }.sorted())
-        assertTrue(feeds.all { it.tickers.isNotEmpty() })
+        assertEquals(listOf("BINANCE", "BYBIT", "FINNHUB", "KRAKEN"), feeds.map { it.adapter.exchange }.sorted())
+        assertEquals(listOf("FINNHUB"), feeds.filter { it.tickers.isEmpty() }.map { it.adapter.exchange })
     }
 
     @Test

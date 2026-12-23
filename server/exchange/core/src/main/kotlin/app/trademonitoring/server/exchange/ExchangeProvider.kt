@@ -36,7 +36,8 @@ interface InstrumentSourceProvider {
     /** Same name as the matching [ExchangeProvider.name]. */
     val name: String
 
-    fun create(http: HttpClient, env: Map<String, String>): InstrumentSource
+    /** Null when the venue is switched off by its settings (no API key): nothing is loaded then. */
+    fun create(http: HttpClient, env: Map<String, String>): InstrumentSource?
 }
 
 fun loadExchangeProviders(): List<ExchangeProvider> = ServiceLoader.load(ExchangeProvider::class.java).toList()
@@ -60,7 +61,7 @@ fun selectProviders(requested: Set<String>?, available: List<ExchangeProvider>):
 fun loadInstrumentSources(http: HttpClient, env: Map<String, String>, exchanges: Set<String>): List<InstrumentSource> =
     ServiceLoader.load(InstrumentSourceProvider::class.java)
         .filter { it.name in exchanges }
-        .map { it.create(http, env) }
+        .mapNotNull { it.create(http, env) }
 
 /** Comma-separated list from a setting: trimmed, upper case, no blanks or duplicates. */
 fun parseTickers(raw: String): List<String> =
