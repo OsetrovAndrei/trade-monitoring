@@ -18,20 +18,11 @@ class TaggerTest {
     }
 
     @Test
-    fun `russian issuers are tagged RU from any source`() {
-        assertEquals(ContentOrigin.RU, tags("Gazprom shares fall", ContentOrigin.US).origin)
-        assertEquals(ContentOrigin.RU, tags("Акции Сбербанка на Мосбирже", ContentOrigin.UA).origin)
-        assertEquals(ContentOrigin.UA, tags("НБУ оновив курс", ContentOrigin.UA).origin)
-        assertEquals(ContentOrigin.US, tags("Rubber prices rise", ContentOrigin.US).origin)
-    }
-
-    @Test
-    fun `banks, the central bank and the ruble count as russian`() {
-        listOf(
-            "Gazprombank hit by sanctions", "Санкции против Газпромбанка", "Газпромнефть", "VTB", "Сбер запустил",
-            "Russia passes bill on illegal crypto mining", "Санкции против России", "Росія атакувала", "Ruble falls to a record low", "Курс рубля упал", "Bank of Russia allows crypto", "Центробанк России",
-        ).forEach { assertEquals(ContentOrigin.RU, tags(it).origin, it) }
-        listOf("Сберегательный счет", "Росте попит на росу").forEach { assertEquals(ContentOrigin.GLOBAL, tags(it).origin, it) }
+    fun `the origin is the source's, whatever the topic`() {
+        listOf("Russia passes mining bill", "Санкции против России", "Gazprom shares fall", "Курс рубля упал").forEach {
+            assertEquals(ContentOrigin.US, tags(it, ContentOrigin.US).origin, it)
+        }
+        assertEquals(ContentOrigin.RU, tags("Bitcoin up", ContentOrigin.RU).origin)
     }
 
     @Test

@@ -48,8 +48,8 @@ class NewsModule : HostedModule {
 }
 
 /**
- * The free sources of the MVP. All Russia-related items are tagged by [tag]; a Russian outlet added here must have
- * `ContentOrigin.RU`.
+ * The free sources of the MVP. Russian content is filtered by source only: a Russian outlet added here must have
+ * `ContentOrigin.RU`, which hides all its items unless the user asks for them.
  */
 fun newsSources(http: HttpClient, env: Map<String, String>): List<NewsSource> = buildList {
     add(RssSource("Cointelegraph", "https://cointelegraph.com/rss", http, "en", ContentOrigin.GLOBAL))
