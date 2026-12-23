@@ -7,7 +7,6 @@ import app.trademonitoring.core.common.AppDispatchers
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.data.CandlePage
 import app.trademonitoring.core.data.CandleRepository
-import app.trademonitoring.core.domain.market.DAY_MS
 import app.trademonitoring.core.domain.market.dayChangePercent
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
@@ -44,7 +43,7 @@ class ChartSlotEngine(
     private val candles: CandleRepository,
     private val overlays: Set<ChartOverlay>,
     private val dispatchers: AppDispatchers,
-    /** Older pages loaded on their own while a series covers less than a day, so the 24 h change shows on 1m too. */
+    /** Older pages loaded on their own while a series has no candle 24 h back, so the 24 h change shows on 1m too. */
     private val dayPages: Int = DAY_PAGES,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,7 +114,7 @@ class ChartSlotEngine(
      *   while offline does not ask again on every failure. A retry lifts the block.
      * - A failing source (a database error in the cache) marks the series offline and is restarted after a delay,
      *   instead of failing the whole state.
-     * - While the series covers less than a day, a few older pages are loaded on their own, so the 24 h change shows
+     * - While the series has no candle 24 h back, a few older pages are loaded on their own, so the 24 h change shows
      *   on short timeframes too.
      */
     private fun series(slot: SlotKey, olderRequests: Flow<Unit>, retries: Flow<Unit>): Flow<SeriesState> = channelFlow {
@@ -143,6 +142,7 @@ class ChartSlotEngine(
         var olderFailures = 0
         var olderBlocked = false
         var autoOlder = 0
+        var autoBefore: Long? = null // a page that did not bring the reference is not asked for again
 
         fun refresh() {
             if (refreshing) return
@@ -153,8 +153,7 @@ class ChartSlotEngine(
             }
         }
 
-        fun loadOlder() {
-            val before = buffer.oldestTimeMs
+        fun loadOlder(before: Long? = buffer.oldestTimeMs) {
             if (loadingOlder || olderBlocked || !hasMore || before == null) return
             loadingOlder = true
             launch { events.send(SeriesEvent.OlderLoaded(candles.loadOlder(slot.symbol, slot.timeframe, before))) }
@@ -196,6 +195,7 @@ class ChartSlotEngine(
                             hasMore = result.value.hasMore && result.value.candles.isNotEmpty()
                         }
                         is Result.Failure -> {
+                            autoBefore = null
                             olderBlocked = true
                             val delayMs = backoffMs(olderFailures++)
                             launch {
@@ -207,10 +207,16 @@ class ChartSlotEngine(
                 }
                 SeriesEvent.OlderUnblocked -> olderBlocked = false
             }
-            if (refreshedOnce && !refreshing && autoOlder < dayPages && buffer.spanMs in 0 until DAY_MS) {
-                val wasLoading = loadingOlder
-                loadOlder()
-                if (!wasLoading && loadingOlder) autoOlder++
+            if (refreshedOnce && !refreshing && autoOlder < dayPages) {
+                val before = buffer.missingDayReferenceBeforeMs(interval)
+                if (before != null && before != autoBefore) {
+                    val wasLoading = loadingOlder
+                    loadOlder(before)
+                    if (!wasLoading && loadingOlder) {
+                        autoOlder++
+                        autoBefore = before
+                    }
+                }
             }
             send(
                 SeriesState(
@@ -232,7 +238,7 @@ private fun backoffMs(attempt: Long): Long = (2_000L shl attempt.coerceAtMost(5)
 
 private fun backoffMs(attempt: Int): Long = backoffMs(attempt.toLong())
 
-/** Enough for a day of 1m candles even with small server pages. */
+/** One page before the newest one is enough for a day of 1m candles; the rest is slack for holes. */
 private const val DAY_PAGES = 3
 
 /** The 24 h change of [candles] by the app's one rule ([dayChangePercent]): null across a hole or under a day. */

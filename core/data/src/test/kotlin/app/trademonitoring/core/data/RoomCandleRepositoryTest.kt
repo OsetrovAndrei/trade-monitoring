@@ -53,6 +53,15 @@ class RoomCandleRepositoryTest {
     }
 
     @Test
+    fun `a page covers a day where the server allows it`() = runTest {
+        val repo = repo()
+        repo.refresh(btc, Timeframe.M1)
+        repo.refresh(btc, Timeframe.M5)
+        repo.loadOlder(btc, Timeframe.H1, beforeMs = 42_000)
+        assertEquals(listOf<Int?>(1_000, 290, 100), api.candleRequests.map { it.limit })
+    }
+
+    @Test
     fun `loadOlder before a given time asks for that page, whatever the cache holds`() = runTest {
         val repo = repo()
         repo.refresh(btc, Timeframe.M1)
