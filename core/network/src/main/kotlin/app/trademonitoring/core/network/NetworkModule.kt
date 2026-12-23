@@ -28,6 +28,11 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun serverProbe(client: OkHttpClient, settings: SettingsRepository, dispatchers: AppDispatchers): ServerProbe =
+        HttpServerProbe(client, settings, dispatchers)
+
+    @Provides
+    @Singleton
     fun marketSocket(client: OkHttpClient, settings: SettingsRepository, dispatchers: AppDispatchers): MarketSocket =
         MarketSocket(
             transport = OkHttpSocketTransport(client),

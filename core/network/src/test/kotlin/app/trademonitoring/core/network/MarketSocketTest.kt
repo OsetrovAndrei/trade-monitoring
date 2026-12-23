@@ -54,6 +54,25 @@ class MarketSocketTest {
     }
 
     @Test
+    fun `an address or token the transport refuses is a failed connection, not a crash`() = runTest {
+        var attempts = 0
+        val refusing = object : SocketTransport {
+            override fun connect(url: String, headers: Map<String, String>, listener: SocketListener): SocketConnection {
+                attempts++
+                throw IllegalArgumentException("Unexpected char in header value")
+            }
+        }
+        val socket = MarketSocket(refusing, FakeSettingsRepository(), backgroundScope, Backoff(jitter = 0.0), pingIntervalMs = 10_000)
+        socket.start()
+        runCurrent()
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(2, attempts)
+        assertEquals(ConnectionState.DISCONNECTED, socket.state.value)
+    }
+
+    @Test
     fun `later subscriptions and unsubscriptions are sent as they happen`() = runTest {
         val transport = FakeTransport()
         val socket = socket(transport)

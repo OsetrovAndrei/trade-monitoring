@@ -2,6 +2,7 @@ package app.trademonitoring.core.testing
 
 import app.trademonitoring.core.domain.settings.AppSettings
 import app.trademonitoring.core.domain.settings.SettingsRepository
+import app.trademonitoring.core.domain.settings.isValidAccessToken
 import app.trademonitoring.core.domain.settings.normalizeServerUrl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,4 +23,14 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     }
 
     override suspend fun setAccessToken(token: String) = state.update { it.copy(accessToken = token.trim()) }
+
+    override suspend fun setServerAccess(url: String, token: String): Boolean {
+        val normalized = normalizeServerUrl(url) ?: return false
+        val trimmed = token.trim()
+        if (!isValidAccessToken(trimmed)) return false
+        state.update { it.copy(serverUrl = normalized, accessToken = trimmed) }
+        return true
+    }
+
+    override suspend fun setLessEffects(enabled: Boolean) = state.update { it.copy(lessEffects = enabled) }
 }

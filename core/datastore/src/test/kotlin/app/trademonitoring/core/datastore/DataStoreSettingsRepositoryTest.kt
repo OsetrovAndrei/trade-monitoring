@@ -43,11 +43,28 @@ class DataStoreSettingsRepositoryTest {
         repo.setShowRussianContent(true)
         assertTrue(repo.setServerUrl("tm.example.com/"))
         repo.setAccessToken("  secret ")
+        repo.setLessEffects(true)
 
         assertEquals(
-            AppSettings(themeId = "focus", showRussianContent = true, serverUrl = "http://tm.example.com", accessToken = "secret"),
+            AppSettings(
+                themeId = "focus",
+                showRussianContent = true,
+                serverUrl = "http://tm.example.com",
+                accessToken = "secret",
+                lessEffects = true,
+            ),
             repo.settings.first(),
         )
+    }
+
+    @Test
+    fun `address and token are saved together, or neither`() = runBlocking<Unit> {
+        val repo = repo()
+        assertFalse(repo.setServerAccess("http://ok", "bad token"))
+        assertEquals(AppSettings(), repo.settings.first())
+        assertTrue(repo.setServerAccess("ok:8080", " t0k "))
+        assertEquals("http://ok:8080", repo.settings.first().serverUrl)
+        assertEquals("t0k", repo.settings.first().accessToken)
     }
 
     @Test

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Налаштування</string>
+    <string name="settings_tab">Налаштування</string>
+    <string name="settings_demo_title">Екран налаштувань</string>
+    <string name="settings_section_server">Сервер і доступ</string>
+    <string name="settings_server_url">Адреса сервера</string>
+    <string name="settings_access_token">Токен доступу</string>
+    <string name="settings_show_token">Показати</string>
+    <string name="settings_hide_token">Сховати</string>
+    <string name="settings_save_and_check">Зберегти й перевірити</string>
+    <string name="settings_checking">Перевіряємо з’єднання…</string>
+    <string name="settings_connected">Підключено · %1$d мс</string>
+    <string name="settings_http_error">Сервер відповів помилкою %1$d</string>
+    <string name="settings_unreachable">Сервер недоступний</string>
+    <string name="settings_invalid_address">Неправильна адреса, її не збережено</string>
+    <string name="settings_invalid_token">Токен не підходить: лише латиниця, цифри та знаки без пробілів. Його не збережено</string>
+    <string name="settings_section_appearance">Вигляд</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_soon">%1$s · скоро</string>
+    <string name="settings_less_effects">Менше ефектів</string>
+    <string name="settings_less_effects_hint">Без розмиття скла. На Android 9–11 увімкнено завжди</string>
+    <string name="settings_section_language">Мова</string>
+    <string name="settings_section_content">Контент</string>
+    <string name="settings_russian_content">Російський ринок і джерела</string>
+    <string name="settings_russian_content_hint">Вимкнено за замовчуванням. Не пов’язано з мовою інтерфейсу</string>
+    <string name="settings_disclaimer">Застосунок лише показує інформацію і не дає інвестиційних порад. Угоди не укладаються.</string>
+</resources>

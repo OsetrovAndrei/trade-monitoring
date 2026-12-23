@@ -115,7 +115,7 @@ class HttpMarketApi(
 }
 
 /** Runs the call without blocking and cancels it when the coroutine is cancelled. */
-private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
+internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
     cont.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
         override fun onResponse(call: Call, response: Response) = cont.resume(response)

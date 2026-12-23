@@ -1,10 +1,23 @@
 package app.trademonitoring.core.domain.settings
 
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class ServerUrlTest {
+    @Test
+    fun `empty host labels are refused and only visible ASCII makes a token`() {
+        assertNull(normalizeServerUrl("http://a..b"))
+        assertNull(normalizeServerUrl("..."))
+        assertTrue(isValidAccessToken(""))
+        assertTrue(isValidAccessToken("abc-123_.~+/="))
+        assertFalse(isValidAccessToken("a b"))
+        assertFalse(isValidAccessToken("a\u00A0b"))
+        assertFalse(isValidAccessToken("токен"))
+    }
+
     @Test
     fun `adds a scheme and drops trailing slashes`() {
         assertEquals("http://192.168.1.5:8080", normalizeServerUrl(" 192.168.1.5:8080/ "))

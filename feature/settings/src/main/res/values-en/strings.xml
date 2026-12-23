@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_tab">Settings</string>
+    <string name="settings_demo_title">Settings screen</string>
+    <string name="settings_section_server">Server and access</string>
+    <string name="settings_server_url">Server address</string>
+    <string name="settings_access_token">Access token</string>
+    <string name="settings_show_token">Show</string>
+    <string name="settings_hide_token">Hide</string>
+    <string name="settings_save_and_check">Save and check</string>
+    <string name="settings_checking">Checking the connection…</string>
+    <string name="settings_connected">Connected · %1$d ms</string>
+    <string name="settings_http_error">The server answered with error %1$d</string>
+    <string name="settings_unreachable">The server is unreachable</string>
+    <string name="settings_invalid_address">Invalid address, not saved</string>
+    <string name="settings_invalid_token">Invalid token: Latin letters, digits and symbols without spaces only. Not saved</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_soon">%1$s · soon</string>
+    <string name="settings_less_effects">Less effects</string>
+    <string name="settings_less_effects_hint">No glass blur. Always on for Android 9–11</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_section_content">Content</string>
+    <string name="settings_russian_content">Russian market and sources</string>
+    <string name="settings_russian_content_hint">Off by default. Not related to the interface language</string>
+    <string name="settings_disclaimer">The app only shows information and gives no investment advice. It makes no trades.</string>
+</resources>

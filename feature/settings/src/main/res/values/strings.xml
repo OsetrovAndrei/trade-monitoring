@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_tab">Настройки</string>
+    <string name="settings_demo_title">Экран настроек</string>
+    <string name="settings_section_server">Сервер и доступ</string>
+    <string name="settings_server_url">Адрес сервера</string>
+    <string name="settings_access_token">Токен доступа</string>
+    <string name="settings_show_token">Показать</string>
+    <string name="settings_hide_token">Скрыть</string>
+    <string name="settings_save_and_check">Сохранить и проверить</string>
+    <string name="settings_checking">Проверяем соединение…</string>
+    <string name="settings_connected">Подключено · %1$d мс</string>
+    <string name="settings_http_error">Сервер ответил ошибкой %1$d</string>
+    <string name="settings_unreachable">Сервер недоступен</string>
+    <string name="settings_invalid_address">Неверный адрес, он не сохранён</string>
+    <string name="settings_invalid_token">Токен не подходит: только латиница, цифры и знаки без пробелов. Не сохранён</string>
+    <string name="settings_section_appearance">Внешний вид</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_soon">%1$s · скоро</string>
+    <string name="settings_less_effects">Меньше эффектов</string>
+    <string name="settings_less_effects_hint">Без размытия стекла. На Android 9–11 включено всегда</string>
+    <string name="settings_section_language">Язык</string>
+    <string name="settings_section_content">Контент</string>
+    <string name="settings_russian_content">Российский рынок и источники</string>
+    <string name="settings_russian_content_hint">Выключено по умолчанию. Не связано с языком интерфейса</string>
+    <string name="settings_disclaimer">Приложение только показывает информацию и не даёт инвестиционных рекомендаций. Сделки не совершаются.</string>
+    <!-- Each language is named in itself, the same in every locale. -->
+    <string name="settings_language_ru" translatable="false">Русский</string>
+    <string name="settings_language_en" translatable="false">English</string>
+    <string name="settings_language_uk" translatable="false">Українська</string>
+</resources>
