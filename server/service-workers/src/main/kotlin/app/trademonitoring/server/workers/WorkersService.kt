@@ -1,7 +1,9 @@
 package app.trademonitoring.server.workers
 
 import app.trademonitoring.server.platform.EventBus
+import app.trademonitoring.server.platform.HostContext
 import app.trademonitoring.server.platform.ServiceConfig
+import app.trademonitoring.server.platform.installHostedModules
 import app.trademonitoring.server.platform.installPlatform
 import io.ktor.server.application.Application
 import io.ktor.server.engine.embeddedServer
@@ -16,7 +18,7 @@ fun main() {
     embeddedServer(Netty, port = config.port) { workersModule(config, bus) }.start(wait = true)
 }
 
-@Suppress("UNUSED_PARAMETER")
-fun Application.workersModule(config: ServiceConfig, bus: EventBus) {
+fun Application.workersModule(config: ServiceConfig, bus: EventBus, env: Map<String, String> = System.getenv()) {
     installPlatform(config)
+    installHostedModules("workers", HostContext(bus, env))
 }

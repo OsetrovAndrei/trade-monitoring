@@ -55,7 +55,7 @@ services:
     <<: *service
     build: { context: ., dockerfile: deploy/Dockerfile, args: { SERVICE: workers } }
     ports: ["8084:8084"]
-    environment: { <<: *env, PORT: "8084" }
+    environment: { <<: *env, PORT: "8084", MARKETAUX_API_KEY: "${MARKETAUX_API_KEY:-}" }
 
   # Dev reverse proxy: one address for the app. Routes by the path prefixes in api-contract (ApiPaths).
   proxy:

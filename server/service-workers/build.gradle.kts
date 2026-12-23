@@ -3,7 +3,8 @@ plugins {
 }
 
 dependencies {
-
+    // Hosted modules load through ServiceLoader.
+    runtimeOnly(project(":server:news"))
 }
 
 application {
