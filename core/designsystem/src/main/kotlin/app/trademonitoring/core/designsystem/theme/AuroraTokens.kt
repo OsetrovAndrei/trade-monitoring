@@ -72,7 +72,7 @@ val AuroraTokens: ThemeTokens = ThemeTokens(
             switchOff = white(0.18f),
             switchKnob = Color(0xFFFFFFFF),
             scrim = rgba(2, 4, 8, 0.50f),
-            sheet = rgba(16, 20, 30, 0.78f),
+            sheet = rgba(16, 20, 30, 0.97f),
             dialog = rgba(16, 20, 30, 0.72f),
             grabber = white(0.30f),
         ),
