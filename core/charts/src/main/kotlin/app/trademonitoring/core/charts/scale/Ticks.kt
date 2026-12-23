@@ -28,12 +28,15 @@ private val TIME_STEPS_MS = longArrayOf(
     86_400_000L, 172_800_000L, 604_800_000L, 2_592_000_000L,
 )
 
-/** Times (UTC, aligned to the epoch) inside [range] at a round step, at most about [maxCount]. */
-fun timeTicks(range: TimeRange, maxCount: Int): List<Long> {
+/**
+ * Times (UTC milliseconds) inside [range] at a round step, at most about [maxCount]. The steps are aligned to the epoch
+ * shifted by [offsetMs], the viewer's UTC offset, so day marks fall on local midnight and hour marks on local hours.
+ */
+fun timeTicks(range: TimeRange, maxCount: Int, offsetMs: Long = 0): List<Long> {
     if (maxCount < 1) return emptyList()
     val raw = range.widthMs.toDouble() / maxCount
     val step = TIME_STEPS_MS.firstOrNull { it >= raw } ?: TIME_STEPS_MS.last()
-    val first = Math.floorDiv(range.fromMs + step - 1, step)
-    val last = Math.floorDiv(range.toMs, step)
-    return (first..last).map { it * step }
+    val first = Math.floorDiv(range.fromMs + offsetMs + step - 1, step)
+    val last = Math.floorDiv(range.toMs + offsetMs, step)
+    return (first..last).map { it * step - offsetMs }
 }

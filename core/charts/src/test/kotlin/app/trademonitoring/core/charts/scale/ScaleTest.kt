@@ -171,6 +171,14 @@ class TicksTest {
     }
 
     @Test
+    fun `time ticks align to the viewer's midnight, not to UTC`() {
+        val day = 86_400_000L
+        val kyiv = 2 * 3_600_000L // UTC+2: local midnight is 22:00 UTC the day before
+        val ticks = timeTicks(TimeRange(10 * day, 14 * day), maxCount = 4, offsetMs = kyiv)
+        assertEquals(listOf(11 * day - kyiv, 12 * day - kyiv, 13 * day - kyiv, 14 * day - kyiv), ticks)
+    }
+
+    @Test
     fun `time ticks of a huge range fall back to the largest step`() {
         val ticks = timeTicks(TimeRange(0, 10 * 365 * 86_400_000L), maxCount = 2)
         assertTrue(ticks.size > 2)
