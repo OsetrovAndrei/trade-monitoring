@@ -7,6 +7,14 @@ plugins {
 dependencies {
     api(project(":api-contract"))
     implementation(project(":server:platform"))
+    implementation(libs.logback.classic)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.cio)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.ktor.server.content.negotiation)
+    testImplementation(libs.ktor.serialization.kotlinx.json)
+    testImplementation(testFixtures(project(":server:platform")))
 }
