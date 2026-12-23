@@ -178,6 +178,18 @@ class ChartSlotEngineTest {
     }
 
     @Test
+    fun `a hole 24 h back is filled from the newest run`() = runTest {
+        repo.cache.value = candles(0L..99L) + candles(2_000L..2_499L)
+        repo.olderPages += Result.Success(CandlePage(candles(1_000L..1_999L), hasMore = true))
+        engine(dayPages = 3).test {
+            val state = awaitUntil { it.candles.size == 1_600 && !it.loadingOlder }
+            assertEquals(listOf<Long?>(2_000 * MINUTE), repo.olderRequests)
+            assertNotNull(state.changePercent)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `no cache and no server shows the error, and retry asks the server again`() = runTest {
         repo.refreshResult = Result.Failure(java.io.IOException("offline"))
         engine().test {

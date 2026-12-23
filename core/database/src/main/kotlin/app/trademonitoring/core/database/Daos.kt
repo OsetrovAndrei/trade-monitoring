@@ -32,9 +32,6 @@ abstract class WorkspaceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertSlots(slots: List<SlotEntity>)
 
-    @Query("DELETE FROM slots WHERE workspaceId = :workspaceId AND slotIndex >= :fromIndex")
-    abstract suspend fun deleteSlotsFrom(workspaceId: Long, fromIndex: Int)
-
     @Query("UPDATE workspaces SET name = :name WHERE id = :id")
     abstract suspend fun rename(id: Long, name: String)
 
@@ -54,10 +51,10 @@ abstract class WorkspaceDao {
         return id
     }
 
+    /** Writes [slots] for the new [layout]. Rows past it stay: a smaller layout only hides them. */
     @Transaction
     open suspend fun resize(id: Long, layout: String, slots: List<SlotEntity>) {
         setLayout(id, layout)
-        deleteSlotsFrom(id, slots.size)
         upsertSlots(slots)
     }
 }

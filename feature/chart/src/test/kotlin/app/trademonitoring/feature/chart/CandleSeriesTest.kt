@@ -87,12 +87,23 @@ class CandleSeriesTest {
     }
 
     @Test
-    fun `newest time and span include the forming candle`() {
+    fun `the newest time includes the forming candle`() {
         val series = CandleSeries()
-        assertEquals(-1, series.spanMs)
+        assertNull(series.newestTimeMs)
         series.addAll(candles(2L..4L))
         series.addLive(candle(5, closed = false))
         assertEquals(5 * MINUTE, series.newestTimeMs)
-        assertEquals(3 * MINUTE, series.spanMs)
+    }
+
+    @Test
+    fun `asks for older candles until one is 24 h back`() {
+        val series = CandleSeries()
+        assertNull(series.missingDayReferenceBeforeMs(MINUTE))
+        series.addAll(candles(1_000L..1_499L))
+        assertEquals(1_000 * MINUTE, series.missingDayReferenceBeforeMs(MINUTE))
+        series.addAll(candles(0L..39L)) // reaches back far enough, but with a hole at the reference
+        assertEquals(1_000 * MINUTE, series.missingDayReferenceBeforeMs(MINUTE))
+        series.addAll(candles(40L..999L))
+        assertNull(series.missingDayReferenceBeforeMs(MINUTE))
     }
 }

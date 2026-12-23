@@ -1,11 +1,13 @@
 package app.trademonitoring.core.data
 
+import app.trademonitoring.contract.ApiPaths
 import app.trademonitoring.contract.Candle
 import app.trademonitoring.core.common.AppDispatchers
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.common.map
 import app.trademonitoring.core.database.CandleDao
 import app.trademonitoring.core.database.CandleEntity
+import app.trademonitoring.core.domain.market.DAY_MS
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.core.network.LiveMarket
@@ -33,13 +35,13 @@ class RoomCandleRepository(
 
     override suspend fun refresh(symbol: Symbol, timeframe: Timeframe): Result<Unit> =
         withContext(dispatchers.io) {
-            api.candles(symbol, timeframe).map { store(it.candles) }
+            api.candles(symbol, timeframe, limit = pageSize(timeframe)).map { store(it.candles) }
         }
 
     override suspend fun loadOlder(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?): Result<CandlePage> =
         withContext(dispatchers.io) {
             val before = beforeMs ?: dao.oldestOpenTime(symbol.value, timeframe.code)
-            api.candles(symbol, timeframe, beforeMs = before).map { page ->
+            api.candles(symbol, timeframe, beforeMs = before, limit = pageSize(timeframe)).map { page ->
                 store(page.candles)
                 CandlePage(page.candles, hasMore = page.nextBeforeMs != null)
             }
@@ -54,6 +56,13 @@ class RoomCandleRepository(
         if (candles.isNotEmpty()) dao.upsertAndPrune(candles.map { it.toEntity() }, maxCached)
     }
 }
+
+/**
+ * How many candles one request asks for: the server's default page, or more where a day needs more, so the newest page
+ * alone carries the 24 h change (1m needs two).
+ */
+private fun pageSize(timeframe: Timeframe): Int =
+    (DAY_MS / timeframe.millis + 2).toInt().coerceIn(ApiPaths.DEFAULT_LIMIT, ApiPaths.MAX_CANDLES_LIMIT)
 
 private fun Candle.toEntity() = CandleEntity(
     symbol = symbol.value,

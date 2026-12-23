@@ -67,7 +67,8 @@ class RoomWorkspaceRepository(
 
     override suspend fun setLayout(id: Long, layout: Layout) = withContext(dispatchers.io) {
         val current = dao.find(id) ?: return@withContext
-        val slots = resizeSlots(current.toDomain().slots, layout)
+        // The shown slots, repaired if rows are missing; the hidden ones past the layout are already stored.
+        val slots = resizeSlots(current.slots.sortedBy { it.slotIndex }.map { it.toDomain() }, layout)
         dao.resize(id, layout.name, slots.map { it.toEntity(id) })
         val state = dao.activeState()
         if (state?.workspaceId == id) {

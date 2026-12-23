@@ -2,6 +2,7 @@ package app.trademonitoring.feature.chart
 
 import app.trademonitoring.contract.Candle
 import app.trademonitoring.core.charts.scale.ChartCandle
+import app.trademonitoring.core.domain.market.DAY_MS
 import java.util.TreeMap
 
 /**
@@ -24,13 +25,17 @@ class CandleSeries {
     val newestTimeMs: Long?
         get() = maxOf(known.lastEntry()?.key ?: Long.MIN_VALUE, forming?.timeMs ?: Long.MIN_VALUE).takeIf { !isEmpty }
 
-    /** From the oldest open time to the newest one; -1 while empty. */
-    val spanMs: Long
-        get() {
-            val oldest = oldestTimeMs ?: return -1
-            val newest = newestTimeMs ?: return -1
-            return newest - oldest
-        }
+    /**
+     * The open time to load older candles before so that the 24 h change gets its reference candle: the series may be
+     * too short, or have a hole there (stale cache under the newest page). Null when it has one, or while empty.
+     */
+    fun missingDayReferenceBeforeMs(intervalMs: Long): Long? {
+        val newest = newestTimeMs ?: return null
+        val target = newest - DAY_MS
+        val reference = known.floorKey(target)
+        if (reference != null && target - reference < intervalMs) return null
+        return known.higherKey(target) ?: newest
+    }
 
     val isEmpty: Boolean get() = known.isEmpty() && forming == null
 
