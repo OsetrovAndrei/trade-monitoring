@@ -14,4 +14,6 @@ interface SettingsRepository {
     suspend fun setServerUrl(url: String): Boolean
 
     suspend fun setAccessToken(token: String)
+
+    suspend fun setLessEffects(enabled: Boolean)
 }

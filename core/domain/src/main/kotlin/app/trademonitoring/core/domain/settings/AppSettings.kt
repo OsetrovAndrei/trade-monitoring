@@ -5,6 +5,7 @@ package app.trademonitoring.core.domain.settings
  * per-app locale of the system (0.1). The Russian-content toggle is not the UI language.
  *
  * @property themeId id of the selected theme, `aurora` by default.
+ * @property lessEffects the "Less effects" switch: translucent glass instead of blur.
  * @property showRussianContent off by default; only REST requests send it (WS v1 has no such field).
  * @property serverUrl base URL of the one server address (REST and WS both derive from it).
  * @property accessToken token for the server, empty when the server needs none.
@@ -14,6 +15,7 @@ data class AppSettings(
     val showRussianContent: Boolean = false,
     val serverUrl: String = DEFAULT_SERVER_URL,
     val accessToken: String = "",
+    val lessEffects: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_THEME_ID = "aurora"

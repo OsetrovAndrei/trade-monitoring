@@ -22,4 +22,6 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     }
 
     override suspend fun setAccessToken(token: String) = state.update { it.copy(accessToken = token.trim()) }
+
+    override suspend fun setLessEffects(enabled: Boolean) = state.update { it.copy(lessEffects = enabled) }
 }

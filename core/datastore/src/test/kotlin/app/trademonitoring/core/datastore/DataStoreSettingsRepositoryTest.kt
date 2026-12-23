@@ -43,9 +43,16 @@ class DataStoreSettingsRepositoryTest {
         repo.setShowRussianContent(true)
         assertTrue(repo.setServerUrl("tm.example.com/"))
         repo.setAccessToken("  secret ")
+        repo.setLessEffects(true)
 
         assertEquals(
-            AppSettings(themeId = "focus", showRussianContent = true, serverUrl = "http://tm.example.com", accessToken = "secret"),
+            AppSettings(
+                themeId = "focus",
+                showRussianContent = true,
+                serverUrl = "http://tm.example.com",
+                accessToken = "secret",
+                lessEffects = true,
+            ),
             repo.settings.first(),
         )
     }
