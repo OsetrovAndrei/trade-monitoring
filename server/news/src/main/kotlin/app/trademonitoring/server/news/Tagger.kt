@@ -41,12 +41,17 @@ internal val STOCKS: Map<String, Regex> = mapOf(
     "CRCL" to words("CRCL", "Circle Internet"),
 )
 
-/** Russian issuers, the Moscow exchange and the ruble: such news is [ContentOrigin.RU] whatever the source. */
+/**
+ * Russian issuers, banks, the Moscow exchange and the ruble: such news is [ContentOrigin.RU] whatever the source.
+ * A mere mention of Russia is not enough, or war and sanctions news from other outlets would disappear.
+ */
 private val RUSSIA_RELATED = words(
-    "(?iu:gazprom|sberbank|yandex|lukoil|rosneft|tinkoff|norilsk nickel|moscow exchange|russian rubles?|russian roubles?)",
-    "MOEX", "RUB",
-    "(?iu:газпром|сбербанк|яндекс|лукойл|роснефт|тинькофф|норникел|мосбирж|московск\\p{L}* бирж)\\p{L}{0,3}",
-    "(?iu:российск\\p{L}* рубл|російськ\\p{L}* рубл)\\p{L}{0,3}",
+    "(?iu:gazprom|sberbank|yandex|lukoil|rosneft|tinkoff|nornickel|norilsk nickel|novatek|rosatom)\\p{L}*",
+    "(?iu:moscow exchange|bank of russia|russian central bank|rubles?|roubles?)",
+    "MOEX", "RUB", "VTB", "Sber", "T-Bank",
+    "(?iu:газпром|сбербанк|яндекс|лукойл|роснефт|тинькофф|норникел|новатэк|росатом|мосбирж|центробанк росси|банк\\p{L}{0,3} росси)\\p{L}*",
+    "(?iu:московск\\p{L}* бирж|рубл)\\p{L}{0,4}",
+    "ЦБ РФ", "ВТБ", "Сбер(?:а|у|е|ом)?", "Т-Банк\\p{L}{0,2}",
 )
 
 private val COUNTRIES: Map<String, Regex> = mapOf(
@@ -77,6 +82,14 @@ private val QUOTES = listOf("FDUSD", "USDT", "USDC", "TUSD", "DAI", "USD", "EUR"
 /** The asset a requested symbol stands for: `BYBIT:BTCUSDC` is `BTC`, the xStock `BYBIT:AAPLXUSDT` is `AAPL`. */
 fun assetOf(symbol: Symbol): String {
     val ticker = symbol.ticker.uppercase()
-    val base = QUOTES.firstOrNull { ticker.length > it.length && ticker.endsWith(it) }?.let { ticker.removeSuffix(it) } ?: ticker
-    return if (base.endsWith("X") && base.dropLast(1) in STOCKS) base.dropLast(1) else base
+    val bases = QUOTES.filter { ticker.length > it.length && ticker.endsWith(it) }.map { ticker.removeSuffix(it) }
+    // `DOTUSD` also ends in the quote `TUSD`: a split that leaves a known asset wins.
+    val base = bases.firstOrNull { it.known() != null } ?: bases.firstOrNull() ?: ticker
+    return base.known() ?: base
+}
+
+private fun String.known(): String? = when {
+    this in CRYPTO || this in STOCKS -> this
+    endsWith("X") && dropLast(1) in STOCKS -> dropLast(1)
+    else -> null
 }

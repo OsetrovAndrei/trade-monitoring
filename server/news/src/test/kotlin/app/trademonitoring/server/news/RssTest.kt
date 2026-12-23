@@ -39,6 +39,11 @@ class RssTest {
     }
 
     @Test
+    fun `control characters are dropped`() {
+        assertEquals("ab", plainText("a&#0;b\u0000"))
+    }
+
+    @Test
     fun `a document with a doctype is refused`() {
         assertFails { parseRss("""<!DOCTYPE rss [<!ENTITY x SYSTEM "file:///etc/passwd">]><rss><item><title>&x;</title></item></rss>""".toByteArray()) }
     }

@@ -63,7 +63,7 @@ class NewsRoutesTest {
 
     @Test
     fun `bad parameters answer 400`() = withRoutes(QueryStore(emptyList())) {
-        listOf("?symbols=btc", "?limit=0", "?limit=1000", "?beforeMs=x").forEach {
+        listOf("?symbols=btc", "?limit=0", "?limit=1000", "?beforeMs=x", "?beforeMs=9223372036854775807").forEach {
             assertEquals(HttpStatusCode.BadRequest, client.get("/v1/news$it").status, it)
         }
     }

@@ -3,9 +3,8 @@ package app.trademonitoring.server.news
 import app.trademonitoring.contract.ContractJson
 import app.trademonitoring.core.model.ContentOrigin
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.request.prepareGet
 import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -44,14 +43,16 @@ class MarketauxSource(
     private class Entity(val symbol: String? = null)
 
     override suspend fun fetch(): List<Article> {
-        val response = http.get("$baseUrl/v1/news/all") {
+        val body = http.prepareGet("$baseUrl/v1/news/all") {
             parameter("api_token", apiKey)
             parameter("symbols", STOCKS.keys.joinToString(","))
             parameter("filter_entities", true)
             parameter("language", language)
+        }.execute { response ->
+            check(response.status.isSuccess()) { "Marketaux answered ${response.status}" }
+            response.boundedBytes().decodeToString()
         }
-        check(response.status.isSuccess()) { "Marketaux answered ${response.status}" }
-        return ContractJson.decodeFromString<Reply>(response.bodyAsText()).data.mapNotNull { item ->
+        return ContractJson.decodeFromString<Reply>(body).data.mapNotNull { item ->
             val url = canonicalUrl(item.url) ?: return@mapNotNull null
             Article(
                 title = plainText(item.title).takeIf { it.isNotEmpty() } ?: return@mapNotNull null,

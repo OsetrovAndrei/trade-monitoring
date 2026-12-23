@@ -13,6 +13,9 @@ import io.ktor.server.routing.get
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Year 2286: far beyond any news, well inside what PostgreSQL stores. */
+private const val MAX_TIME_MS = 9_999_999_999_999L
+
 /** `GET /v1/news?symbols=&sources=&languages=&beforeMs=&limit=&showRussianContent=` as contract v1 describes it. */
 fun Route.newsRoutes(store: NewsStore) {
     get(ApiPaths.NEWS) {
@@ -22,7 +25,7 @@ fun Route.newsRoutes(store: NewsStore) {
 
         val symbols = list(ApiPaths.Query.SYMBOLS).map { Symbol.parseOrNull(it) ?: return@get bad("bad_symbol", "symbols must look like EXCHANGE:TICKER") }
         if (symbols.size > ApiPaths.MAX_LIMIT) return@get bad("bad_symbol", "at most ${ApiPaths.MAX_LIMIT} symbols")
-        val beforeMs = q[ApiPaths.Query.BEFORE_MS]?.let { it.toLongOrNull() ?: return@get bad("bad_before", "beforeMs must be a number") }
+        val beforeMs = q[ApiPaths.Query.BEFORE_MS]?.let { it.toLongOrNull()?.takeIf { ms -> ms in 0..MAX_TIME_MS } ?: return@get bad("bad_before", "beforeMs must be a time in milliseconds") }
         val limit = q[ApiPaths.Query.LIMIT]?.let {
             it.toIntOrNull()?.takeIf { n -> n in 1..ApiPaths.MAX_LIMIT } ?: return@get bad("bad_limit", "limit must be 1..${ApiPaths.MAX_LIMIT}")
         } ?: ApiPaths.DEFAULT_LIMIT

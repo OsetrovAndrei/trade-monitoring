@@ -2,11 +2,14 @@ package app.trademonitoring.server.news
 
 import app.trademonitoring.core.model.ContentOrigin
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.header
-import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.readByteArray
 import org.w3c.dom.Element
 import java.io.ByteArrayInputStream
 import java.time.OffsetDateTime
@@ -27,9 +30,10 @@ class RssSource(
     override val interval: Duration = 5.minutes,
 ) : NewsSource {
     override suspend fun fetch(): List<Article> {
-        val response = http.get(url) { header(HttpHeaders.UserAgent, USER_AGENT) }
-        check(response.status.isSuccess()) { "$name answered ${response.status}" }
-        return parseRss(response.bodyAsBytes())
+        return http.prepareGet(url) { header(HttpHeaders.UserAgent, USER_AGENT) }.execute { response ->
+            check(response.status.isSuccess()) { "$name answered ${response.status}" }
+            parseRss(response.boundedBytes())
+        }
     }
 
     private companion object {
@@ -37,12 +41,18 @@ class RssSource(
     }
 }
 
+/** The body, refused as soon as it passes [MAX_FEED_BYTES], so a huge answer is never held in memory. */
+internal suspend fun HttpResponse.boundedBytes(): ByteArray {
+    val bytes = bodyAsChannel().readRemaining(MAX_FEED_BYTES + 1L).readByteArray()
+    require(bytes.size <= MAX_FEED_BYTES) { "answer is too large" }
+    return bytes
+}
+
 private const val MAX_FEED_BYTES = 5 * 1024 * 1024
 private const val MAX_SUMMARY = 400
 
 /** Items of an RSS 2.0 document. Items without a title or an http(s) link are skipped. A DOCTYPE is refused. */
 fun parseRss(bytes: ByteArray): List<Article> {
-    require(bytes.size <= MAX_FEED_BYTES) { "feed is too large" }
     val factory = DocumentBuilderFactory.newInstance().apply {
         setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
         setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
@@ -78,6 +88,7 @@ internal fun parseDate(raw: String): Long? =
 
 private val TAGS = Regex("<[^>]*>")
 private val SPACES = Regex("[\\s\\u00A0]+")
+private val CONTROLS = Regex("\\p{Cc}")
 private val NUMERIC_ENTITY = Regex("&#(x?)([0-9a-fA-F]+);")
 private val NAMED_ENTITIES = mapOf(
     "&nbsp;" to " ", "&lt;" to "<", "&gt;" to ">", "&quot;" to "\"", "&apos;" to "'",
@@ -93,7 +104,8 @@ internal fun plainText(html: String): String {
         if (code != null && Character.isValidCodePoint(code)) String(Character.toChars(code)) else m.value
     }
     NAMED_ENTITIES.forEach { (entity, value) -> text = text.replace(entity, value) }
-    return SPACES.replace(text, " ").trim()
+    // PostgreSQL refuses a NUL, and no other control character belongs in a headline.
+    return CONTROLS.replace(SPACES.replace(text, " "), "").trim()
 }
 
 internal fun shorten(text: String): String =
