@@ -1,7 +1,12 @@
 package app.trademonitoring.android
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -74,7 +79,8 @@ private fun Navigation(bindings: AppShellBindings) {
     val current = backStack.lastOrNull()
     var tabsHidden by remember { mutableStateOf(false) }
     val chrome = remember { ShellChrome { tabsHidden = it } }
-    Column(Modifier.fillMaxSize()) {
+    // In landscape the system navigation bar and the cutout are on the sides; no screen may go under them.
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         CompositionLocalProvider(LocalNavigator provides navigator, LocalShellChrome provides chrome) {
             NavDisplay(
                 modifier = Modifier.weight(1f),
