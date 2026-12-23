@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian is the default language; English and Ukrainian are in values-en and values-uk. -->
+<resources>
+    <string name="chart_demo_title">Слот графика</string>
+    <string name="chart_slot_empty">Выберите инструмент</string>
+    <string name="chart_slot_pick">Выбрать</string>
+    <string name="chart_slot_no_symbol">Пустой слот</string>
+    <string name="chart_slot_loading">Загрузка…</string>
+    <string name="chart_slot_error">Нет данных: сервер недоступен</string>
+    <string name="chart_slot_retry">Повторить</string>
+    <string name="chart_slot_offline">офлайн</string>
+    <string name="chart_slot_menu">Настройки слота</string>
+    <string name="chart_slot_change_instrument">Сменить инструмент</string>
+    <string name="chart_slot_section_timeframe">Таймфрейм</string>
+    <string name="chart_slot_section_type">Тип графика</string>
+    <string name="chart_slot_section_indicators">Индикаторы</string>
+    <string name="chart_slot_fullscreen">На весь экран</string>
+    <string name="chart_slot_exit_fullscreen">Свернуть</string>
+    <string name="chart_type_candles">Свечи</string>
+    <string name="chart_type_bars">Бары</string>
+    <string name="chart_type_line">Линия</string>
+    <string name="chart_type_area">Область</string>
+    <string name="chart_tf_1m">1м</string>
+    <string name="chart_tf_5m">5м</string>
+    <string name="chart_tf_15m">15м</string>
+    <string name="chart_tf_1h">1ч</string>
+    <string name="chart_tf_4h">4ч</string>
+    <string name="chart_tf_1d">1Д</string>
+    <string name="chart_indicator_sma">MA %1$d</string>
+    <string name="chart_indicator_ema">EMA %1$d</string>
+    <string name="chart_indicator_rsi">RSI %1$d</string>
+    <string name="chart_indicator_macd">MACD %1$d %2$d %3$d</string>
+</resources>

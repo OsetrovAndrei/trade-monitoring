@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chart_demo_title">Слот графіка</string>
+    <string name="chart_slot_empty">Оберіть інструмент</string>
+    <string name="chart_slot_pick">Обрати</string>
+    <string name="chart_slot_no_symbol">Порожній слот</string>
+    <string name="chart_slot_loading">Завантаження…</string>
+    <string name="chart_slot_error">Немає даних: сервер недоступний</string>
+    <string name="chart_slot_retry">Повторити</string>
+    <string name="chart_slot_offline">офлайн</string>
+    <string name="chart_slot_menu">Налаштування слота</string>
+    <string name="chart_slot_change_instrument">Змінити інструмент</string>
+    <string name="chart_slot_section_timeframe">Таймфрейм</string>
+    <string name="chart_slot_section_type">Тип графіка</string>
+    <string name="chart_slot_section_indicators">Індикатори</string>
+    <string name="chart_slot_fullscreen">На весь екран</string>
+    <string name="chart_slot_exit_fullscreen">Згорнути</string>
+    <string name="chart_type_candles">Свічки</string>
+    <string name="chart_type_bars">Бари</string>
+    <string name="chart_type_line">Лінія</string>
+    <string name="chart_type_area">Область</string>
+    <string name="chart_tf_1m">1хв</string>
+    <string name="chart_tf_5m">5хв</string>
+    <string name="chart_tf_15m">15хв</string>
+    <string name="chart_tf_1h">1г</string>
+    <string name="chart_tf_4h">4г</string>
+    <string name="chart_tf_1d">1Д</string>
+    <string name="chart_indicator_sma">MA %1$d</string>
+    <string name="chart_indicator_ema">EMA %1$d</string>
+    <string name="chart_indicator_rsi">RSI %1$d</string>
+    <string name="chart_indicator_macd">MACD %1$d %2$d %3$d</string>
+</resources>
