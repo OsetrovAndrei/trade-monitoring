@@ -40,6 +40,25 @@ class BinanceCandlesTest {
     }
 
     @Test
+    fun `a range longer than the limit is asked from its newest part`() = testApplication {
+        val starts = mutableListOf<String?>()
+        application {
+            routing {
+                get("/api/v3/klines") {
+                    starts += call.request.queryParameters["startTime"]
+                    call.respondText("[]", ContentType.Application.Json)
+                }
+            }
+        }
+        val adapter = BinanceAdapter(createClient { }, restUrl = "http://localhost", clock = { 1_000 * minute })
+
+        adapter.candles("btcusdt", Timeframe.M1, 0, 500 * minute, 100) // a hole
+        adapter.candles("btcusdt", Timeframe.M1, 10 * minute, null, 100) // a history that lags behind
+
+        assertEquals(listOf<String?>("${400 * minute}", "${900 * minute}"), starts)
+    }
+
+    @Test
     fun `an error response throws`() = testApplication {
         application { routing { get("/api/v3/klines") { call.respondText("""{"code":-1121,"msg":"Invalid symbol."}""", status = HttpStatusCode.BadRequest) } } }
         val adapter = BinanceAdapter(createClient { }, restUrl = "http://localhost")

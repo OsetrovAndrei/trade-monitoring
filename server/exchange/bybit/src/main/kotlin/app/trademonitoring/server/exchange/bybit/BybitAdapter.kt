@@ -55,14 +55,18 @@ class BybitAdapter(
 
     /** Closed candles from `GET /v5/market/kline` (1000 at most per call). `end` is inclusive there, `toMs` is not. */
     override suspend fun candles(ticker: String, timeframe: Timeframe, fromMs: Long?, toMs: Long?, limit: Int): List<Candle> {
+        val size = limit.coerceIn(1, MAX_KLINES)
+        // The newest candles of the range are wanted: the start moves up to [size] candles before the end, so the
+        // answer does not depend on which end of a longer range the venue cuts.
+        val start = fromMs?.let { maxOf(it, (toMs ?: clock()) - size * timeframe.millis) }
         val response = client.get("$restUrl/v5/market/kline") {
             parameter("category", "spot")
             parameter("symbol", ticker.trim().uppercase())
             parameter("interval", BybitMessages.interval(timeframe))
-            fromMs?.let { parameter("start", it) }
+            start?.let { parameter("start", it) }
             // Bybit wants `end` whenever `start` is given.
             (toMs?.minus(1) ?: fromMs?.let { clock() })?.let { parameter("end", it) }
-            parameter("limit", limit.coerceIn(1, MAX_KLINES))
+            parameter("limit", size)
         }
         val body = response.bodyAsText()
         check(response.status.isSuccess()) { "Bybit kline ${response.status}: ${body.take(200)}" }

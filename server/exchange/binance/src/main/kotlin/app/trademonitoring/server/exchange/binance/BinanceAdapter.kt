@@ -56,12 +56,16 @@ class BinanceAdapter(
 
     /** Closed candles from `GET /api/v3/klines` (1000 at most per call). `endTime` is inclusive there, `toMs` is not. */
     override suspend fun candles(ticker: String, timeframe: Timeframe, fromMs: Long?, toMs: Long?, limit: Int): List<Candle> {
+        val size = limit.coerceIn(1, MAX_KLINES)
+        // With a start time Binance answers with the oldest candles from it, and the newest ones are wanted here,
+        // so the start moves up to [size] candles before the end. Crypto trades around the clock: no gaps to allow for.
+        val start = fromMs?.let { maxOf(it, (toMs ?: clock()) - size * timeframe.millis) }
         val response = client.get("$restUrl/api/v3/klines") {
             parameter("symbol", ticker.trim().uppercase())
             parameter("interval", timeframe.code)
-            fromMs?.let { parameter("startTime", it) }
+            start?.let { parameter("startTime", it) }
             toMs?.let { parameter("endTime", it - 1) }
-            parameter("limit", limit.coerceIn(1, MAX_KLINES))
+            parameter("limit", size)
         }
         val body = response.bodyAsText()
         check(response.status.isSuccess()) { "Binance klines ${response.status}: ${body.take(200)}" }

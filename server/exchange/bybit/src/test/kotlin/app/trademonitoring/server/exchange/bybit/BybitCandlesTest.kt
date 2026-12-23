@@ -40,6 +40,25 @@ class BybitCandlesTest {
     }
 
     @Test
+    fun `a range longer than the limit is asked from its newest part`() = testApplication {
+        val starts = mutableListOf<String?>()
+        application {
+            routing {
+                get("/v5/market/kline") {
+                    starts += call.request.queryParameters["start"]
+                    call.respondText("""{"retCode":0,"retMsg":"OK","result":{"list":[]}}""", ContentType.Application.Json)
+                }
+            }
+        }
+        val adapter = BybitAdapter(createClient { }, restUrl = "http://localhost", clock = { 1_000 * hour })
+
+        adapter.candles("aaplxusdt", Timeframe.H1, 0, 500 * hour, 100) // a hole
+        adapter.candles("aaplxusdt", Timeframe.H1, 10 * hour, null, 100) // a history that lags behind
+
+        assertEquals(listOf<String?>("${400 * hour}", "${900 * hour}"), starts)
+    }
+
+    @Test
     fun `intervals follow Bybit names`() {
         assertEquals(listOf("1", "5", "15", "60", "240", "D"), Timeframe.entries.map { BybitMessages.interval(it) })
     }
