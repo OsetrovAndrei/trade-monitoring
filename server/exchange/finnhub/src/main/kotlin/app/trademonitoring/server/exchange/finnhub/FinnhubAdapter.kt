@@ -28,6 +28,7 @@ class FinnhubAdapter(
 
     /** One connection per key on the free plan, so only the configured symbols stream. */
     override val onDemand = false
+    override val hasHistory = false
 
     override fun trades(tickers: Collection<String>): Flow<Tick> {
         val unique = tickers.map { it.uppercase() }.distinct().take(MAX_SYMBOLS)

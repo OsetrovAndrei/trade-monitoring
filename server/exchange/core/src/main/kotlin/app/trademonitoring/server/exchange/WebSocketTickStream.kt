@@ -66,52 +66,55 @@ fun HttpClient.tickStream(
 
 private fun HttpClient.singleStream(spec: StreamSpec, status: StreamStatusRegistry, backoff: Backoff): Flow<Tick> = channelFlow {
     val name = status.claim(spec.name)
-    invokeOnClose { status.release(name) }
     var firstAttempt = true
-    while (isActive) {
-        if (!firstAttempt) status.update(name) { it.copy(reconnects = it.reconnects + 1) }
-        firstAttempt = false
-        try {
-            webSocket(spec.url) {
-                log.info("{}: connected to {}", name, redactSecrets(spec.url))
-                status.update(name) { it.copy(connected = true, lastError = null) }
-                spec.onOpen(this)
-                val pinger = spec.heartbeat?.let { hb ->
-                    launch {
-                        while (isActive) {
-                            delay(hb.interval)
-                            outgoing.send(Frame.Text(hb.message))
+    try {
+        while (isActive) {
+            if (!firstAttempt) status.update(name) { it.copy(reconnects = it.reconnects + 1) }
+            firstAttempt = false
+            try {
+                webSocket(spec.url) {
+                    log.info("{}: connected to {}", name, redactSecrets(spec.url))
+                    status.update(name) { it.copy(connected = true, lastError = null) }
+                    spec.onOpen(this)
+                    val pinger = spec.heartbeat?.let { hb ->
+                        launch {
+                            while (isActive) {
+                                delay(hb.interval)
+                                outgoing.send(Frame.Text(hb.message))
+                            }
                         }
                     }
-                }
-                try {
-                    while (true) {
-                        val frame = withTimeoutOrNull(spec.idleTimeout) { incoming.receiveCatching() }
-                            ?: error("no data for ${spec.idleTimeout}")
-                        val received = frame.getOrNull() ?: break
-                        if (received !is Frame.Text) continue
-                        val ticks = runCatching { spec.parse(received.readText()) }
-                            .onFailure { log.warn("{}: cannot parse frame: {}", name, it.message) }
-                            .getOrDefault(emptyList())
-                        val now = System.currentTimeMillis()
-                        status.update(name) { it.copy(messages = it.messages + 1, lastMessageAtMs = now) }
-                        if (ticks.isNotEmpty()) backoff.reset()
-                        ticks.forEach { this@channelFlow.send(it) }
+                    try {
+                        while (true) {
+                            val frame = withTimeoutOrNull(spec.idleTimeout) { incoming.receiveCatching() }
+                                ?: error("no data for ${spec.idleTimeout}")
+                            val received = frame.getOrNull() ?: break
+                            if (received !is Frame.Text) continue
+                            val ticks = runCatching { spec.parse(received.readText()) }
+                                .onFailure { log.warn("{}: cannot parse frame: {}", name, it.message) }
+                                .getOrDefault(emptyList())
+                            val now = System.currentTimeMillis()
+                            status.update(name) { it.copy(messages = it.messages + 1, lastMessageAtMs = now) }
+                            if (ticks.isNotEmpty()) backoff.reset()
+                            ticks.forEach { this@channelFlow.send(it) }
+                        }
+                    } finally {
+                        pinger?.cancel()
                     }
-                } finally {
-                    pinger?.cancel()
                 }
+                log.warn("{}: closed by exchange", name)
+                status.update(name) { it.copy(connected = false, lastError = "closed by exchange") }
+            } catch (e: CancellationException) {
+                status.update(name) { it.copy(connected = false) }
+                throw e
+            } catch (e: Exception) {
+                val error = e.message?.let(::redactSecrets) ?: e::class.simpleName
+                log.warn("{}: connection failed: {}", name, error)
+                status.update(name) { it.copy(connected = false, lastError = error) }
             }
-            log.warn("{}: closed by exchange", name)
-            status.update(name) { it.copy(connected = false, lastError = "closed by exchange") }
-        } catch (e: CancellationException) {
-            status.update(name) { it.copy(connected = false) }
-            throw e
-        } catch (e: Exception) {
-            val error = e.message?.let(::redactSecrets) ?: e::class.simpleName
-            log.warn("{}: connection failed: {}", name, error)
-            status.update(name) { it.copy(connected = false, lastError = error) }
+            delay(backoff.next())
         }
-        delay(backoff.next())
+    } finally {
+        status.release(name) // after the last state write above
     }
 }

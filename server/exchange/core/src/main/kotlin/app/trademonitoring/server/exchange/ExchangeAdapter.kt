@@ -23,6 +23,9 @@ interface ExchangeAdapter {
      */
     val onDemand: Boolean get() = true
 
+    /** False when [candles] never returns anything, so trades are the only source of candles. */
+    val hasHistory: Boolean get() = true
+
     /** Trades for exchange tickers (`BTCUSDT`). Tickers are passed in the form the exchange expects. */
     fun trades(tickers: Collection<String>): Flow<Tick>
 

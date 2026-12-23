@@ -32,8 +32,9 @@ fun CoroutineScope.startCandlePublisher(
     repairDelay: Duration = 5.seconds,
 ): Job = launch {
     fun publishClosed(candle: Candle) {
+        val partial = aggregator.consumePartial(candle) // at once: forgetting the symbol drops the mark
         launch {
-            if (aggregator.consumePartial(candle)) {
+            if (partial) {
                 delay(repairDelay) // the venue may still be adding the last trades
                 repair(candle)?.let { bus.publishCandle(it) }
             } else {

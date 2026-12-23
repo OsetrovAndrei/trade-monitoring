@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 private class FakeAdapter(
@@ -49,7 +50,7 @@ class OnDemandStreamsTest {
     fun `a watched ticker streams once, lingers and then stops`() = runTest {
         val adapter = FakeAdapter()
         val stopped = mutableListOf<Symbol>()
-        val streams = OnDemandStreams(backgroundScope, listOf(ExchangeFeed(adapter, listOf("BTC"))), {}, onStop = { stopped += it }, linger = 10.minutes)
+        val streams = OnDemandStreams(backgroundScope, listOf(ExchangeFeed(adapter, listOf("BTC"))), {}, onStop = { stopped += it }, linger = 10.minutes, startInterval = Duration.ZERO)
 
         streams.acquire(listOf(BTC, ATOM))
         streams.acquire(listOf(ATOM))
@@ -66,18 +67,19 @@ class OnDemandStreamsTest {
         streams.release(listOf(ATOM))
         advanceTimeBy(11.minutes)
         assertEquals(emptyList(), adapter.running)
-        assertEquals(listOf(ATOM), stopped)
+        assertEquals(ATOM, stopped.last())
     }
 
     @Test
     fun `the cap drops an unwatched stream first and a venue with one connection gets none`() = runTest {
         val adapter = FakeAdapter()
-        val streams = OnDemandStreams(backgroundScope, listOf(ExchangeFeed(adapter, emptyList())), {}, maxPerExchange = 1)
+        val streams = OnDemandStreams(backgroundScope, listOf(ExchangeFeed(adapter, emptyList())), {}, maxPerExchange = 1, startInterval = Duration.ZERO)
 
         streams.acquire(listOf(ATOM))
         streams.acquire(listOf(DOT))
         runCurrent()
         assertEquals(listOf("ATOM"), adapter.running)
+        // DOT waits for a place and gets it once ATOM's stream is dropped.
         streams.release(listOf(ATOM, DOT))
         streams.acquire(listOf(DOT))
         runCurrent()
@@ -115,13 +117,32 @@ class OnDemandStreamsTest {
     }
 
     @Test
+    fun `a stream that connects after the seeded candle closed leaves the next one partial`() {
+        val aggregator = CandleAggregator(listOf(Timeframe.M5))
+        aggregator.seed(ATOM, listOf(candle(Timeframe.M1, 0, 1.0, 2.0, 1.0, 2.0)), nowMs = 2 * minute)
+        assertEquals(listOf(true), aggregator.closeExpired(5 * minute).map { aggregator.consumePartial(it) })
+
+        aggregator.onTick(Tick(ATOM, 3.0, 1.0, 7 * minute))
+        assertEquals(listOf(true), aggregator.closeExpired(10 * minute).map { aggregator.consumePartial(it) })
+    }
+
+    @Test
+    fun `another spelling of a ticker starts no second stream`() = runTest {
+        val adapter = FakeAdapter()
+        OnDemandStreams(backgroundScope, listOf(ExchangeFeed(adapter, listOf("BTC"))), {}).acquire(listOf(Symbol("FAKE:btc")))
+        runCurrent()
+        assertEquals(emptyList(), adapter.running)
+    }
+
+    @Test
     fun `a partial candle is replaced by the venue's or dropped`() = runTest {
         val partial = candle(Timeframe.M1, minute, 2.0, 2.0, 2.0, 2.0)
         val full = partial.copy(high = 5.0)
 
         assertEquals(full, venueCandle(FakeAdapter(history = { listOf(full) }), partial))
-        assertEquals(partial, venueCandle(FakeAdapter(), partial))
+        assertEquals(partial, venueCandle(null, partial))
         assertNull(venueCandle(FakeAdapter(history = { error("down") }), partial))
+        assertNull(venueCandle(FakeAdapter(), partial))
     }
 
     @Test

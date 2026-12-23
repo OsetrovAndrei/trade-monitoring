@@ -16,6 +16,7 @@ import io.ktor.client.HttpClient
 import io.ktor.server.application.Application
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The market service: exchange adapters, candle aggregator, analytics and the client WebSocket gateway.
@@ -55,6 +56,8 @@ fun Application.marketModule(
     installPlatform(config)
     val aggregator = CandleAggregator()
     val adapters = feeds.associate { it.adapter.exchange to it.adapter }
+    // One REST request per second and exchange is what the strictest venue (Kraken) allows without a key.
+    val rest = adapters.keys.associateWith { Throttle(1.seconds) }
     val onDemand = OnDemandStreams(
         scope = this,
         feeds = feeds,
@@ -62,14 +65,14 @@ fun Application.marketModule(
         // Without this the day's candle of a just opened symbol would show only the trades since now.
         onStart = { adapter, symbol ->
             val now = System.currentTimeMillis()
-            aggregator.seed(symbol, earlierCandles(adapter, symbol, now), now)
+            aggregator.seed(symbol, earlierCandles(adapter, symbol, now, rest[adapter.exchange]), now)
         },
         onStop = aggregator::forget,
     )
     installRealtimeGateway(bus, onDemand)
     installExchangeStatus(feeds)
     startIngestion(feeds, bus)
-    startCandlePublisher(bus, aggregator, repair = { venueCandle(adapters[it.symbol.exchange], it) })
+    startCandlePublisher(bus, aggregator, repair = { venueCandle(adapters[it.symbol.exchange], it, rest[it.symbol.exchange]) })
     startBackfillResponder(feeds.map { it.adapter }, bus)
     installHostedModules(HOST, hostContext, hosted)
 }

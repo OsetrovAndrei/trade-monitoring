@@ -45,10 +45,11 @@ class CandleAggregator(private val timeframes: List<Timeframe> = Timeframe.entri
             val bucket = tf.bucketStart(tick.timeMs)
             val current = open[key]
             if (current == null && bucket < (closedUntil[key] ?: Long.MIN_VALUE)) continue
+            val first = started.add(key)
             when {
                 current == null || bucket > current.candle.openTimeMs -> {
                     if (current != null) closed += close(key, current)
-                    open[key] = Building(newCandle(tick, tf, bucket), tick.timeMs, partial = started.add(key))
+                    open[key] = Building(newCandle(tick, tf, bucket), tick.timeMs, partial = first)
                 }
                 bucket == current.candle.openTimeMs -> {
                     val c = current.candle
@@ -114,7 +115,6 @@ class CandleAggregator(private val timeframes: List<Timeframe> = Timeframe.entri
                 volume = parts.sumOf { it.volume } + (current?.candle?.volume ?: 0.0),
                 closed = false,
             )
-            started += key
             open[key] = Building(seeded, current?.lastTradeMs ?: parts.last().openTimeMs, partial = true)
             updated += key
         }
