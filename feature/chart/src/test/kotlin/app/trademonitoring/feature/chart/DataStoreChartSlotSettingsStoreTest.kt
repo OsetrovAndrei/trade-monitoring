@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -44,7 +46,8 @@ class DataStoreChartSlotSettingsStoreTest {
         first.toggleIndicator("1:0", ChartIndicator.EMA)
         first.toggleIndicator("1:0", ChartIndicator.RSI) // off again
         first.toggleIndicator("1:1", ChartIndicator.MACD)
-        scopes.forEach { it.cancel() } // one DataStore per file at a time
+        // One DataStore per file at a time: the first must be gone (its scope completed) before the second opens.
+        scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
 
         val again = store(file)
         assertEquals(ChartSlotSettings(ChartType.Line, setOf(ChartIndicator.EMA)), again.settings("1:0").first())
