@@ -47,7 +47,7 @@ class QuoteTest {
         val day = (0L..24L).map { candle(BTC, 99.0, if (it == 0L) 100.0 else if (it == 24L) 110.0 else 105.0, hour = it) }
         val quote = assertNotNull(quoteFrom(day))
         assertEquals(110.0, quote.price)
-        assertEquals(10.0, quote.changePercent, 1e-9)
+        assertEquals(10.0, assertNotNull(quote.changePercent), 1e-9)
         assertEquals(100.0, quote.reference)
     }
 
@@ -57,29 +57,46 @@ class QuoteTest {
         val history = (0L..24L).map { candle(BTC, 99.0, if (it == 1L) 100.0 else 110.0, hour = it).copy(closed = true) }
         val quote = assertNotNull(quoteFrom(history))
         assertEquals(100.0, quote.reference)
-        assertEquals(10.0, quote.changePercent, 1e-9)
+        assertEquals(10.0, assertNotNull(quote.changePercent), 1e-9)
     }
 
     @Test
-    fun `less than a day of candles compares with the oldest open`() {
+    fun `less than a day of candles gives a price without a change`() {
         val quote = assertNotNull(quoteFrom(listOf(candle(BTC, 90.0, 95.0, hour = 0), candle(BTC, 100.0, 99.0, hour = 1))))
-        assertEquals(10.0, quote.changePercent, 1e-9)
+        assertEquals(99.0, quote.price)
+        assertNull(quote.changePercent)
+        assertNull(quote.withPrice(101.0).changePercent)
     }
 
     @Test
-    fun `no candles or a zero open gives no quote`() {
+    fun `no candles gives no quote`() {
         assertNull(quoteFrom(emptyList()))
-        assertNull(quoteFrom(listOf(candle(BTC, 0.0, 5.0))))
     }
 
-    private class CandleApi(val bySymbol: Map<Symbol, Double?>) : MarketApi {
+    @Test
+    fun `before the first hour closes the price comes from the last minute`() = runTest {
+        val api = object : MarketApi by FakeMarketApi() {
+            override suspend fun candles(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int?) =
+                Result.Success(
+                    CandleHistoryResponse(if (timeframe == Timeframe.M1) listOf(candle(symbol, 100.0, 101.0)) else emptyList()),
+                )
+        }
+        val quote = RestQuoteSource(api).quotes(listOf(BTC)).first().getValue(BTC)
+        assertEquals(Quote(101.0, null), quote)
+    }
+
+    /** A day of hourly candles: 100 until the last one, which closes at [close]. */
+    private fun day(symbol: Symbol, close: Double) =
+        (0L..24L).map { candle(symbol, 100.0, if (it == 24L) close else 100.0, hour = it) }
+
+    private inner class CandleApi(val bySymbol: Map<Symbol, Double?>) : MarketApi {
         private val fixtures = FakeMarketApi()
         var calls = 0
 
         override suspend fun candles(symbol: Symbol, timeframe: Timeframe, beforeMs: Long?, limit: Int?): Result<CandleHistoryResponse> {
             calls++
             val close = bySymbol[symbol] ?: return Result.Failure(java.io.IOException("down"))
-            return Result.Success(CandleHistoryResponse(listOf(candle(symbol, 100.0, close))))
+            return Result.Success(CandleHistoryResponse(day(symbol, close)))
         }
 
         override suspend fun searchInstruments(query: String, limit: Int?) = fixtures.searchInstruments(query, limit)
@@ -93,7 +110,7 @@ class QuoteTest {
         val api = CandleApi(mapOf(BTC to 120.0, ETH to null))
         val emitted = RestQuoteSource(api, refreshMs = 1_000).quotes(listOf(BTC, ETH)).take(1).toList()
         assertEquals(setOf(BTC), emitted.single().keys)
-        assertEquals(20.0, emitted.single().getValue(BTC).changePercent, 1e-9)
+        assertEquals(20.0, assertNotNull(emitted.single().getValue(BTC).changePercent), 1e-9)
         assertEquals(100.0, emitted.single().getValue(BTC).reference)
     }
 
@@ -128,8 +145,23 @@ class LiveQuoteSourceTest {
         val last = assertNotNull(seen.last())
         // The reference was 100 / 1.10 = 90.909..., so 99 is +8.9% over 24 h.
         assertEquals(99.0, last.price)
-        assertEquals((99.0 - 100.0 / 1.1) / (100.0 / 1.1) * 100, last.changePercent, 1e-9)
+        assertEquals((99.0 - 100.0 / 1.1) / (100.0 / 1.1) * 100, assertNotNull(last.changePercent), 1e-9)
         assertEquals(0, live.tickCollectors)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiveQuoteWithoutHistoryTest {
+    @Test
+    fun `a tick gives a price to a symbol without history`() = runTest(UnconfinedTestDispatcher()) {
+        val live = FakeLiveMarket()
+        val seen = mutableListOf<Quote?>()
+        val source = LiveQuoteSource({ MutableStateFlow(emptyMap()) }, live, throttleMs = 100)
+        val job = backgroundScope.launch { source.quotes(listOf(ETH)).collect { seen += it[ETH] } }
+        live.send(Tick(ETH, 5.0, 1.0, 0))
+        testScheduler.advanceTimeBy(150)
+        job.cancel()
+        assertEquals(Quote(5.0, null), seen.last())
     }
 }
 

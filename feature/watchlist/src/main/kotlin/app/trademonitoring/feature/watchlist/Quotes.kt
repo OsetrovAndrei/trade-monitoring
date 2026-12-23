@@ -22,13 +22,18 @@ import kotlinx.coroutines.flow.scan
 
 /**
  * The last price of a symbol and its change over 24 hours in percent, against [reference] (the price 24 hours back by
- * `dayChangePercent`, the rule the chart uses too).
+ * `dayChangePercent`, the rule the chart uses too). Both are null while the history does not reach back that far.
  */
 @Immutable
-data class Quote(val price: Double, val changePercent: Double, val reference: Double = price / (1 + changePercent / 100.0)) {
+data class Quote(
+    val price: Double,
+    val changePercent: Double?,
+    val reference: Double? = changePercent?.let { price / (1 + it / 100.0) },
+) {
     /** A newer [newPrice] against the same reference: the change follows the price. */
     fun withPrice(newPrice: Double): Quote =
-        if (reference == 0.0) copy(price = newPrice) else Quote(newPrice, (newPrice - reference) / reference * 100.0, reference)
+        if (reference == null || reference == 0.0) copy(price = newPrice)
+        else Quote(newPrice, (newPrice - reference) / reference * 100.0, reference)
 }
 
 /** Where the watchlist gets prices. A live source can replace the REST one without touching the screen. */
@@ -39,8 +44,8 @@ fun interface QuoteSource {
 
 /**
  * The quote from the hourly candles of a symbol (oldest first, [QUOTE_CANDLES] of them): the newest close against the
- * reference close of [dayReferenceIndex]. Without one (a symbol listed less than a day ago, or a hole) the change is
- * against the oldest candle's open, so the price still shows.
+ * reference close of [dayReferenceIndex]. Without one (a history shorter than a day, or a hole) there is no change,
+ * as on the chart.
  *
  * The REST history holds closed candles only, while the chart also has the forming one from the socket. After a closed
  * candle the reference is therefore counted from the next hour, the one the live price belongs to.
@@ -51,9 +56,9 @@ internal fun quoteFrom(candles: List<Candle>): Quote? {
     val index = dayReferenceIndex(candles.size + formingHour, QUOTE_TIMEFRAME.millis) {
         if (it < candles.size) candles[it].openTimeMs else last.openTimeMs + QUOTE_TIMEFRAME.millis
     }
-    val reference = if (index >= 0) candles[index].close else candles.first().open
-    if (reference == 0.0) return null
-    return Quote(price = last.close, changePercent = (last.close - reference) / reference * 100.0, reference = reference)
+    val reference = if (index >= 0) candles[index].close.takeIf { it != 0.0 } else null
+    val change = reference?.let { (last.close - it) / it * 100.0 }
+    return Quote(price = last.close, changePercent = change, reference = reference)
 }
 
 /** The quote reads hourly candles: 24 back plus the forming one. */
@@ -84,8 +89,13 @@ class RestQuoteSource(
         }
     }
 
-    private suspend fun fetch(symbol: Symbol): Quote? =
-        api.candles(symbol, QUOTE_TIMEFRAME, limit = QUOTE_CANDLES).getOrNull()?.let { quoteFrom(it.candles) }
+    private suspend fun fetch(symbol: Symbol): Quote? {
+        val hourly = api.candles(symbol, QUOTE_TIMEFRAME, limit = QUOTE_CANDLES).getOrNull()?.candles ?: return null
+        if (hourly.isNotEmpty()) return quoteFrom(hourly)
+        // No hour has closed yet for a symbol the server has only just started to record: show the last minute's price.
+        val minute = api.candles(symbol, Timeframe.M1, limit = 1).getOrNull()?.candles?.lastOrNull()
+        return minute?.let { Quote(price = it.close, changePercent = null) }
+    }
 
     companion object {
         const val DEFAULT_REFRESH_MS = 15_000L
@@ -110,7 +120,9 @@ class LiveQuoteSource(
             .sample(throttleMs)
             .onStart { emit(emptyMap()) }
         return combine(base.quotes(symbols), prices) { quotes, ticks ->
-            quotes.mapValues { (symbol, quote) -> ticks[symbol]?.let(quote::withPrice) ?: quote }
+            val moved = quotes.mapValues { (symbol, quote) -> ticks[symbol]?.let(quote::withPrice) ?: quote }
+            // A traded symbol without history yet has a price already.
+            moved + ticks.filterKeys { it !in quotes }.mapValues { (_, price) -> Quote(price, changePercent = null) }
         }
     }
 
