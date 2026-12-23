@@ -62,6 +62,8 @@ private const val LOAD_OLDER_MARGIN_BARS = 20
 
 /** Below this height a slot with indicator panes drops the volume bars. */
 private val LOW_SLOT_HEIGHT = 320.dp
+// Lower than LOW_SLOT_HEIGHT: one of two portrait slots on a Redmi 9 is about 305 dp and has room for the panes.
+private val NO_PANES_SLOT_HEIGHT = 260.dp
 private const val PHONE_MIN_SIDE_DP = 600
 
 /**
@@ -97,7 +99,7 @@ internal fun ChartSlotScreen(
         // A low slot of a phone (landscape) has no room for the RSI and MACD panes; full screen shows them.
         val phone = LocalConfiguration.current.smallestScreenWidthDp < PHONE_MIN_SIDE_DP
         val low = maxHeight < LOW_SLOT_HEIGHT
-        val hidePanes = phone && low && !isFullscreen
+        val hidePanes = phone && !isFullscreen && maxHeight < NO_PANES_SLOT_HEIGHT
         Column(Modifier.fillMaxSize()) {
             SlotHeader(
                 state = state,
