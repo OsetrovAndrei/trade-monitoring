@@ -3,6 +3,7 @@ package app.trademonitoring.feature.chart
 import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.common.SingleAppDispatchers
 import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.testing.FakeSettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -30,9 +31,10 @@ class ChartSlotViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val settings = FakeChartSlotSettingsStore()
+    private val appSettings = FakeSettingsRepository()
 
     private fun TestScope.viewModel() =
-        ChartSlotViewModel(repo, emptySet(), SingleAppDispatchers(StandardTestDispatcher(testScheduler)), settings)
+        ChartSlotViewModel(repo, emptySet(), SingleAppDispatchers(StandardTestDispatcher(testScheduler)), settings, appSettings)
 
     @Test
     fun `chart type and indicators outlive the ViewModel, per slot`() = runTest(dispatcher) {
@@ -61,6 +63,20 @@ class ChartSlotViewModelTest {
         assertEquals(emptySet(), other.state.value.indicators)
         job.cancel()
         otherJob.cancel()
+    }
+
+    @Test
+    fun `the slot follows the setting that hides panes in low slots`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.show(BTC, Timeframe.M1, SLOT)
+        val job = launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(true, vm.state.value.hidePanesInLowSlots)
+
+        appSettings.setHidePanesInLowSlots(false)
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.hidePanesInLowSlots)
+        job.cancel()
     }
 
     @Test

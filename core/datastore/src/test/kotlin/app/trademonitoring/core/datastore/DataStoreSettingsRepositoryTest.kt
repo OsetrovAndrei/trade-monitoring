@@ -44,6 +44,7 @@ class DataStoreSettingsRepositoryTest {
         assertTrue(repo.setServerUrl("tm.example.com/"))
         repo.setAccessToken("  secret ")
         repo.setLessEffects(true)
+        repo.setHidePanesInLowSlots(false)
 
         assertEquals(
             AppSettings(
@@ -52,6 +53,7 @@ class DataStoreSettingsRepositoryTest {
                 serverUrl = "http://tm.example.com",
                 accessToken = "secret",
                 lessEffects = true,
+                hidePanesInLowSlots = false,
             ),
             repo.settings.first(),
         )

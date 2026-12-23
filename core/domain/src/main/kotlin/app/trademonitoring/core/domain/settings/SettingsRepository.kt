@@ -22,4 +22,6 @@ interface SettingsRepository {
     suspend fun setServerAccess(url: String, token: String): Boolean
 
     suspend fun setLessEffects(enabled: Boolean)
+
+    suspend fun setHidePanesInLowSlots(hide: Boolean)
 }

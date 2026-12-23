@@ -19,6 +19,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,13 +61,16 @@ class SettingsViewModelTest {
 
         vm.onEvent(SettingsEvent.RussianContentChanged(true))
         vm.onEvent(SettingsEvent.LessEffectsChanged(true))
+        vm.onEvent(SettingsEvent.HidePanesInLowSlotsChanged(false))
         vm.onEvent(SettingsEvent.ThemeSelected("aurora"))
 
         val saved = settings.settings.first()
         assertTrue(saved.showRussianContent)
         assertTrue(saved.lessEffects)
+        assertFalse(saved.hidePanesInLowSlots)
         assertTrue(vm.state.value.showRussianContent)
         assertTrue(vm.state.value.lessEffects)
+        assertFalse(vm.state.value.hidePanesInLowSlots)
     }
 
     @Test

@@ -11,6 +11,7 @@ data class SettingsUiState(
     val loaded: Boolean = false,
     val themeId: String = AppSettings.DEFAULT_THEME_ID,
     val lessEffects: Boolean = false,
+    val hidePanesInLowSlots: Boolean = true,
     val showRussianContent: Boolean = false,
     val serverUrl: String = "",
     val accessToken: String = "",
@@ -28,6 +29,7 @@ sealed interface ConnectionCheck {
 sealed interface SettingsEvent {
     data class ThemeSelected(val themeId: String) : SettingsEvent
     data class LessEffectsChanged(val enabled: Boolean) : SettingsEvent
+    data class HidePanesInLowSlotsChanged(val hide: Boolean) : SettingsEvent
     data class RussianContentChanged(val show: Boolean) : SettingsEvent
     data class ServerUrlChanged(val text: String) : SettingsEvent
     data class AccessTokenChanged(val text: String) : SettingsEvent

@@ -42,6 +42,7 @@ class SettingsViewModel @Inject constructor(
             loaded = true,
             themeId = saved.themeId,
             lessEffects = saved.lessEffects,
+            hidePanesInLowSlots = saved.hidePanesInLowSlots,
             showRussianContent = saved.showRussianContent,
             serverUrl = typed.serverUrl ?: saved.serverUrl,
             accessToken = typed.accessToken ?: saved.accessToken,
@@ -53,6 +54,8 @@ class SettingsViewModel @Inject constructor(
         when (event) {
             is SettingsEvent.ThemeSelected -> viewModelScope.launch { settings.setThemeId(event.themeId) }
             is SettingsEvent.LessEffectsChanged -> viewModelScope.launch { settings.setLessEffects(event.enabled) }
+            is SettingsEvent.HidePanesInLowSlotsChanged ->
+                viewModelScope.launch { settings.setHidePanesInLowSlots(event.hide) }
             is SettingsEvent.RussianContentChanged ->
                 viewModelScope.launch { settings.setShowRussianContent(event.show) }
             is SettingsEvent.ServerUrlChanged -> edit { it.copy(serverUrl = event.text) }
