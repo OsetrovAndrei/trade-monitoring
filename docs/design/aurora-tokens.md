@@ -37,7 +37,7 @@ A glass surface is: a 160° gradient fill (white 10 % → 2.5 % at 45 % → 5 %)
 | 28–30 | **Translucent fill fallback**: no blur, gradient `rgba(40,48,64,.92)` → `rgba(18,22,32,.94)`, same border, highlight and shadow |
 | any | The "Less effects" switch in Settings forces the fallback. It is on by itself below API 31 and can be turned on above it |
 
-Sheets and dialogs sit on top of glass: sheet fill `rgba(16,20,30,.78)` (dialog `.72`) over a scrim `rgba(2,4,8,.5)`.
+Sheets and dialogs sit on top of glass: sheet fill `rgba(16,20,30,.97)` (dialog `.72`) over a scrim `rgba(2,4,8,.5)`. A sheet is its own window and gets no backdrop blur, so the fill alone has to keep its text readable.
 
 ## Typography (`typography`)
 - Body: **Inter** 400/500/600/700. Display (titles): **Space Grotesk** 500/600/700.
