@@ -1,11 +1,13 @@
 package app.trademonitoring.core.data
 
 import app.trademonitoring.contract.Candle
+import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.common.SingleAppDispatchers
 import app.trademonitoring.core.common.getOrNull
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.network.ConnectionState
 import app.trademonitoring.core.testing.FakeLiveMarket
 import app.trademonitoring.core.testing.FakeMarketApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,6 +85,26 @@ class RoomCandleRepositoryTest {
         assertEquals(listOf(1.0, 1.2), received.map { it.close })
         assertEquals(1.2, repo.observe(btc, Timeframe.M1).first().single().close)
         job.cancel()
+    }
+
+    /** The chart moves its price by these trades and reloads by this flag, so both must follow the socket. */
+    @Test
+    fun `trades and the connection state come from the live market`() = runTest {
+        val repo = repo()
+        val trades = mutableListOf<Tick>()
+        val connected = mutableListOf<Boolean>()
+        val jobs = listOf(launch { repo.trades(btc).collect { trades += it } }, launch { repo.connected.collect { connected += it } })
+        runCurrent()
+        val trade = Tick(btc, 5.0, 1.0, 60_000)
+        live.send(trade)
+        live.send(trade.copy(symbol = Symbol("BINANCE:ETHUSDT")))
+        for (state in listOf(ConnectionState.DISCONNECTED, ConnectionState.CONNECTING, ConnectionState.CONNECTED)) {
+            live.state.value = state
+            runCurrent()
+        }
+        assertEquals(listOf(trade), trades)
+        assertEquals(listOf(true, false, true), connected)
+        jobs.forEach { it.cancel() }
     }
 
     @Test

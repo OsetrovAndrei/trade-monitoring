@@ -27,7 +27,7 @@ class CandlePublisherTest {
         val bus = InMemoryEventBus()
         val btc = Symbol("BYBIT:BTCUSDT")
         var now = 0L
-        val job = startCandlePublisher(bus, CandleAggregator(listOf(Timeframe.M1)), flushEvery = 20.milliseconds, clock = { now }, repairDelay = Duration.ZERO)
+        val job = startCandlePublisher(bus, CandleAggregator(listOf(Timeframe.M1)), flushEvery = 20.milliseconds, clock = { now }, repairDelay = Duration.ZERO, closeGrace = Duration.ZERO)
         bus.subscriberCount.first { it >= 1 }
 
         val received = async {
@@ -46,5 +46,40 @@ class CandlePublisherTest {
 
         assertEquals(listOf(false, true), candles.map { it.closed })
         assertEquals(10.0, candles.last().close)
+    }
+
+    /** The last trade of a minute arrives after the minute ended by this machine's clock and must still count. */
+    @Test
+    fun `a trade that arrives within the grace gets into its candle`() = runBlocking {
+        val bus = InMemoryEventBus()
+        val btc = Symbol("BYBIT:BTCUSDT")
+        var now = 59_000L
+        val job = startCandlePublisher(
+            bus, CandleAggregator(listOf(Timeframe.M1)), flushEvery = 20.milliseconds, clock = { now },
+            repairDelay = Duration.ZERO, closeGrace = 3.seconds,
+        )
+        bus.subscriberCount.first { it >= 1 }
+        val closed = async {
+            bus.subscribe("md.bybit.BTCUSDT.candle.1m")
+                .map { ContractJson.decodeFromString(Candle.serializer(), it.payload.decodeToString()) }
+                .first { it.closed }
+        }
+        bus.subscriberCount.first { it >= 2 }
+        suspend fun trade(price: Double, timeMs: Long) = bus.publish(
+            Subjects.trade("BYBIT", "BTCUSDT"),
+            ContractJson.encodeToString(Tick.serializer(), Tick(btc, price, 1.0, timeMs)).encodeToByteArray(),
+        )
+
+        trade(10.0, 1_000)
+        now = 60_900
+        delay(100) // a few flushes past the end of the minute
+        trade(11.0, 59_990)
+        delay(100)
+        now = 63_000
+        val candle = withTimeout(5.seconds) { closed.await() }
+        job.cancel()
+
+        assertEquals(11.0, candle.close)
+        assertEquals(2.0, candle.volume)
     }
 }
