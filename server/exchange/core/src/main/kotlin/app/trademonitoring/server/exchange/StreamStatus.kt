@@ -20,6 +20,21 @@ class StreamStatusRegistry {
 
     fun snapshot(): List<StreamStatus> = streams.values.sortedBy { it.name }
 
+    private val claimed = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Reserves a name for a new connection: [name] itself, or `name-2`, `name-3`... while another [ExchangeAdapter.trades]
+     * collection holds it, so that their states stay apart. [release] frees the name; the last state stays visible.
+     */
+    internal fun claim(name: String): String = generateSequence(1) { it + 1 }
+        .map { if (it == 1) name else "$name-$it" }
+        .first { claimed.add(it) }
+        .also { streams.remove(it) }
+
+    internal fun release(name: String) {
+        claimed.remove(name)
+    }
+
     internal fun update(name: String, change: (StreamStatus) -> StreamStatus) {
         streams.compute(name) { _, old -> change(old ?: StreamStatus(name, false, 0, 0, null, null)) }
     }

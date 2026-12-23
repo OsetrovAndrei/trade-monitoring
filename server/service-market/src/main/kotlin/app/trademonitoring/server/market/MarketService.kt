@@ -16,10 +16,12 @@ import io.ktor.client.HttpClient
 import io.ktor.server.application.Application
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The market service: exchange adapters, candle aggregator, analytics and the client WebSocket gateway.
  * Exchange adapters and hosted modules are found on the classpath at startup (ServiceLoader), so this file knows no exchange by name.
+ * A symbol a client subscribes to and the configured feeds lack is streamed on demand ([OnDemandStreams]).
  * Trades go to the bus, candles are built from them, the gateway forwards both to subscribed clients,
  * and closed candles for backfill are served from the adapters' REST APIs.
  */
@@ -52,10 +54,25 @@ fun Application.marketModule(
     hostContext: HostContext = HostContext(bus, emptyMap()),
 ) {
     installPlatform(config)
-    installRealtimeGateway(bus)
+    val aggregator = CandleAggregator()
+    val adapters = feeds.associate { it.adapter.exchange to it.adapter }
+    // One REST request per second and exchange is what the strictest venue (Kraken) allows without a key.
+    val rest = adapters.keys.associateWith { Throttle(1.seconds) }
+    val onDemand = OnDemandStreams(
+        scope = this,
+        feeds = feeds,
+        publish = { bus.publishTick(it) },
+        // Without this the day's candle of a just opened symbol would show only the trades since now.
+        onStart = { adapter, symbol ->
+            val now = System.currentTimeMillis()
+            aggregator.seed(symbol, earlierCandles(adapter, symbol, now, rest[adapter.exchange]), now)
+        },
+        onStop = aggregator::forget,
+    )
+    installRealtimeGateway(bus, onDemand)
     installExchangeStatus(feeds)
     startIngestion(feeds, bus)
-    startCandlePublisher(bus)
+    startCandlePublisher(bus, aggregator, repair = { venueCandle(adapters[it.symbol.exchange], it, rest[it.symbol.exchange]) })
     startBackfillResponder(feeds.map { it.adapter }, bus)
     installHostedModules(HOST, hostContext, hosted)
 }

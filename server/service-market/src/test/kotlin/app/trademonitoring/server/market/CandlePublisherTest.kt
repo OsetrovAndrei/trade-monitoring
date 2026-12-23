@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -26,7 +27,7 @@ class CandlePublisherTest {
         val bus = InMemoryEventBus()
         val btc = Symbol("BYBIT:BTCUSDT")
         var now = 0L
-        val job = startCandlePublisher(bus, CandleAggregator(listOf(Timeframe.M1)), flushEvery = 20.milliseconds, clock = { now })
+        val job = startCandlePublisher(bus, CandleAggregator(listOf(Timeframe.M1)), flushEvery = 20.milliseconds, clock = { now }, repairDelay = Duration.ZERO)
         bus.subscriberCount.first { it >= 1 }
 
         val received = async {

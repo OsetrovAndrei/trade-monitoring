@@ -13,6 +13,7 @@ dependencies {
     // Hosted modules load through ServiceLoader too.
     runtimeOnly(project(":server:instruments"))
     implementation(libs.ktor.server.websockets)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.websockets)
     // The real adapters' providers, to check the wiring end to end.
     testImplementation(project(":server:exchange:binance"))

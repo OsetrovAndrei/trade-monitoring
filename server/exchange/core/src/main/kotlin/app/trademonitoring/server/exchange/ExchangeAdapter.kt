@@ -17,6 +17,15 @@ interface ExchangeAdapter {
     /** State of the adapter's connections, for `/status/exchanges` and logs. */
     val status: StreamStatusRegistry
 
+    /**
+     * Whether [trades] may be collected several times at once, so that the market service can stream a ticker
+     * when a client asks for it. False when the venue allows one connection only.
+     */
+    val onDemand: Boolean get() = true
+
+    /** False when [candles] never returns anything, so trades are the only source of candles. */
+    val hasHistory: Boolean get() = true
+
     /** Trades for exchange tickers (`BTCUSDT`). Tickers are passed in the form the exchange expects. */
     fun trades(tickers: Collection<String>): Flow<Tick>
 

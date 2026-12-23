@@ -30,9 +30,11 @@ fun CoroutineScope.startIngestion(feeds: List<ExchangeFeed>, bus: EventBus): Lis
     .map { feed ->
         launch {
             log.info("{}: streaming {} tickers", feed.adapter.exchange, feed.tickers.size)
-            feed.adapter.trades(feed.tickers).collect { tick -> bus.publish(subjectOf(tick), encode(tick)) }
+            feed.adapter.trades(feed.tickers).collect { bus.publishTick(it) }
         }
     }
+
+internal suspend fun EventBus.publishTick(tick: Tick) = publish(subjectOf(tick), encode(tick))
 
 private fun subjectOf(tick: Tick) = Subjects.trade(tick.symbol.exchange, tick.symbol.ticker)
 
