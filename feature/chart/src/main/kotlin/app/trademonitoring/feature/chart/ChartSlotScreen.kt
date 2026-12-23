@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -137,6 +139,7 @@ internal fun ChartSlotScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SlotHeader(
     state: ChartSlotUiState,
@@ -152,24 +155,28 @@ private fun SlotHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TmSpacing.sm),
     ) {
-        val symbol = state.symbol
-        Text(
-            text = symbol?.ticker ?: stringResource(R.string.chart_slot_no_symbol),
-            style = type.symbol,
-            color = colors.text.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .then(if (onPickInstrument != null) Modifier.clickable(onClick = onPickInstrument) else Modifier),
-        )
-        Text(stringResource(state.timeframe.labelRes()), style = type.caption, color = colors.text.secondary)
-        state.lastPrice?.let { Text(PriceFormatter.format(it, locale), style = type.price, color = colors.text.primary, maxLines = 1) }
-        state.changePercent?.let { PriceChange(it) }
-        if (state.offline && state.candles.isNotEmpty()) {
-            Text(stringResource(R.string.chart_slot_offline), style = type.micro, color = colors.text.tertiary)
+        // In a narrow slot the price and the change move to a second line instead of squeezing the ticker.
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TmSpacing.sm)) {
+            val centered = Modifier.align(Alignment.CenterVertically)
+            val symbol = state.symbol
+            Text(
+                text = symbol?.ticker ?: stringResource(R.string.chart_slot_no_symbol),
+                style = type.symbol,
+                color = colors.text.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = centered
+                    .then(if (onPickInstrument != null) Modifier.clickable(onClick = onPickInstrument) else Modifier),
+            )
+            Text(stringResource(state.timeframe.labelRes()), centered, style = type.caption, color = colors.text.secondary)
+            state.lastPrice?.let {
+                Text(PriceFormatter.format(it, locale), centered, style = type.price, color = colors.text.primary, maxLines = 1)
+            }
+            state.changePercent?.let { PriceChange(it, centered) }
+            if (state.offline && state.candles.isNotEmpty()) {
+                Text(stringResource(R.string.chart_slot_offline), centered, style = type.micro, color = colors.text.tertiary)
+            }
         }
-        Box(Modifier.weight(1f))
         val menuLabel = stringResource(R.string.chart_slot_menu)
         Text(
             text = "⋯",

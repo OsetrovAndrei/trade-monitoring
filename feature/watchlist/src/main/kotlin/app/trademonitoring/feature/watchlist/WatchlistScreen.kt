@@ -110,7 +110,7 @@ private fun Rows(rows: List<QuoteRow>, onAddToSlot: (Symbol) -> Unit, onRemove: 
                     } else {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(PriceFormatter.format(quote.price, locale), style = TmTheme.typography.price, color = TmTheme.colors.text.primary)
-                            PriceChange(quote.changePercent)
+                            quote.changePercent?.let { PriceChange(it) }
                         }
                     }
                     TmButton(stringResource(R.string.watchlist_remove), onClick = { onRemove(row.symbol) }, style = TmButtonStyle.Text)
