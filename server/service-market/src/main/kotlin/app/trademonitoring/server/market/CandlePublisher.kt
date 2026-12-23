@@ -20,6 +20,9 @@ import kotlin.time.Duration.Companion.seconds
  * so a busy pair sends one update per second per timeframe instead of one per trade.
  * The bus is the only input, so this can move to its own process without changes.
  *
+ * A candle nobody traded after closes by the clock, [closeGrace] after its end: the last trades take a moment to arrive,
+ * and the clock of this machine may run ahead of the venue's. A trade of the next candle closes it sooner.
+ *
  * A closed candle that may miss trades (the first one of a series) goes through [repair] first, after [repairDelay]:
  * the venue's own candle replaces it, and null drops it, so that history asks for it later.
  */
@@ -30,6 +33,7 @@ fun CoroutineScope.startCandlePublisher(
     clock: () -> Long = System::currentTimeMillis,
     repair: suspend (Candle) -> Candle? = { it },
     repairDelay: Duration = 5.seconds,
+    closeGrace: Duration = 3.seconds,
 ): Job = launch {
     fun publishClosed(candle: Candle) {
         val partial = aggregator.consumePartial(candle) // at once: forgetting the symbol drops the mark
@@ -51,7 +55,7 @@ fun CoroutineScope.startCandlePublisher(
     }
     while (isActive) {
         delay(flushEvery)
-        aggregator.closeExpired(clock()).forEach { publishClosed(it) }
+        aggregator.closeExpired(clock() - closeGrace.inWholeMilliseconds).forEach { publishClosed(it) }
         aggregator.drainUpdated().forEach { bus.publishCandle(it) }
     }
 }

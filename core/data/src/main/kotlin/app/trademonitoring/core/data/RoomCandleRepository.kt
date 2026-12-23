@@ -2,6 +2,7 @@ package app.trademonitoring.core.data
 
 import app.trademonitoring.contract.ApiPaths
 import app.trademonitoring.contract.Candle
+import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.common.AppDispatchers
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.common.map
@@ -10,6 +11,7 @@ import app.trademonitoring.core.database.CandleEntity
 import app.trademonitoring.core.domain.market.DAY_MS
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
+import app.trademonitoring.core.network.ConnectionState
 import app.trademonitoring.core.network.LiveMarket
 import app.trademonitoring.core.network.MarketApi
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +53,11 @@ class RoomCandleRepository(
 
     override fun live(symbol: Symbol, timeframe: Timeframe): Flow<Candle> =
         liveMarket.candleUpdates(symbol, timeframe).onEach { if (it.closed) applyLive(it) }
+
+    override fun trades(symbol: Symbol): Flow<Tick> = liveMarket.tickUpdates(listOf(symbol))
+
+    override val connected: Flow<Boolean> =
+        liveMarket.state.map { it == ConnectionState.CONNECTED }.distinctUntilChanged()
 
     private suspend fun store(candles: List<Candle>) {
         if (candles.isNotEmpty()) dao.upsertAndPrune(candles.map { it.toEntity() }, maxCached)

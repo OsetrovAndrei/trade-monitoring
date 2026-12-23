@@ -1,6 +1,7 @@
 package app.trademonitoring.feature.chart
 
 import app.trademonitoring.contract.Candle
+import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.charts.scale.ChartCandle
 import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.common.AppDispatchers
@@ -18,14 +19,17 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
@@ -35,8 +39,8 @@ data class SlotKey(val symbol: Symbol, val timeframe: Timeframe)
 /**
  * The data side of a chart slot, without Android: turns the slot's inputs into [ChartSlotUiState].
  *
- * For a series it loads the cached history, refreshes it from the server, follows the live candles and loads older
- * pages on request; it computes the indicators incrementally and merges the markers of every [ChartOverlay].
+ * For a series it loads the cached history, refreshes it from the server, follows the live candles and trades and loads
+ * older pages on request; it computes the indicators incrementally and merges the markers of every [ChartOverlay].
  * A new [SlotKey] drops everything of the previous series.
  */
 class ChartSlotEngine(
@@ -96,6 +100,8 @@ class ChartSlotEngine(
     private sealed interface SeriesEvent {
         class History(val candles: List<Candle>) : SeriesEvent
         class Live(val candle: Candle) : SeriesEvent
+        class Trades(val trades: List<Tick>) : SeriesEvent
+        data object Connected : SeriesEvent
         data object SourceFailed : SeriesEvent
         data object RefreshRequested : SeriesEvent
         class Refreshed(val ok: Boolean) : SeriesEvent
@@ -108,6 +114,10 @@ class ChartSlotEngine(
      * One series. Every source only sends events; the loop below is the only code that touches the buffer and the
      * flags, so nothing here needs a lock whichever thread the sources run on.
      *
+     * - Trades move the forming candle between the server's candle updates (one a second), in batches of [TRADES_EVERY_MS]
+     *   so that a busy pair does not redraw the chart on every trade.
+     * - When the connection comes back, or comes up after the first refresh failed, the newest page is refreshed: a quiet
+     *   instrument may get no live candle for hours, and would stay offline and incomplete until then.
      * - A live candle that leaves a gap after the newest one (the socket was down meanwhile and the server sends no
      *   snapshot on resubscribe) refreshes the newest page, so the candles closed in between are filled in.
      * - A failed scroll-back blocks further requests for a growing delay, so a chart parked at its oldest candle
@@ -127,16 +137,28 @@ class ChartSlotEngine(
         }
         launch { candles.observe(slot.symbol, slot.timeframe).restarting().collect { events.send(SeriesEvent.History(it)) } }
         launch { candles.live(slot.symbol, slot.timeframe).restarting().collect { events.send(SeriesEvent.Live(it)) } }
+        launch {
+            val trades = candles.trades(slot.symbol).restarting().buffer(Channel.UNLIMITED).produceIn(this)
+            for (first in trades) { // the first one at once, the ones that follow it together
+                val batch = mutableListOf(first)
+                while (true) batch += trades.tryReceive().getOrNull() ?: break
+                events.send(SeriesEvent.Trades(batch))
+                delay(TRADES_EVERY_MS)
+            }
+        }
+        launch { candles.connected.filter { it }.collect { events.send(SeriesEvent.Connected) } }
         launch { olderRequests.collect { events.send(SeriesEvent.OlderRequested) } }
         launch { retries.onStart { emit(Unit) }.collect { events.send(SeriesEvent.RefreshRequested) } }
 
         val interval = slot.timeframe.millis
-        val buffer = CandleSeries()
+        val buffer = CandleSeries(interval)
         var historyLoaded = false
         var sourceFailed = false
         var refreshing = false
         var refreshedOnce = false
         var refreshFailed = false
+        var wasConnected = false
+        var connectedMeanwhile = false // during a refresh, which may have failed just before
         var loadingOlder = false
         var hasMore = true
         var olderFailures = 0
@@ -150,6 +172,14 @@ class ChartSlotEngine(
             launch {
                 val ok = candles.refresh(slot.symbol, slot.timeframe) is Result.Success
                 events.send(SeriesEvent.Refreshed(ok))
+            }
+        }
+
+        fun retry() {
+            refresh()
+            if (olderBlocked) {
+                olderBlocked = false
+                olderFailures = 0
             }
         }
 
@@ -172,17 +202,19 @@ class ChartSlotEngine(
                     if (newest != null && event.candle.openTimeMs > newest + interval) refresh()
                 }
                 SeriesEvent.SourceFailed -> sourceFailed = true
-                SeriesEvent.RefreshRequested -> {
-                    refresh()
-                    if (olderBlocked) {
-                        olderBlocked = false
-                        olderFailures = 0
-                    }
+                is SeriesEvent.Trades -> event.trades.forEach(buffer::addTrade)
+                SeriesEvent.Connected -> {
+                    connectedMeanwhile = refreshing
+                    if (wasConnected || refreshFailed || olderBlocked) retry()
+                    wasConnected = true
                 }
+                SeriesEvent.RefreshRequested -> retry()
                 is SeriesEvent.Refreshed -> {
                     refreshing = false
                     refreshedOnce = true
                     refreshFailed = !event.ok
+                    if (refreshFailed && connectedMeanwhile) refresh()
+                    connectedMeanwhile = false
                 }
                 SeriesEvent.OlderRequested -> loadOlder()
                 is SeriesEvent.OlderLoaded -> {
@@ -237,6 +269,9 @@ class ChartSlotEngine(
 private fun backoffMs(attempt: Long): Long = (2_000L shl attempt.coerceAtMost(5).toInt()).coerceAtMost(60_000L)
 
 private fun backoffMs(attempt: Int): Long = backoffMs(attempt.toLong())
+
+/** How often trades reach the chart: often enough to look live, rarely enough for nine charts on an old tablet. */
+private const val TRADES_EVERY_MS = 100L
 
 /** One page before the newest one is enough for a day of 1m candles; the rest is slack for holes. */
 private const val DAY_PAGES = 3

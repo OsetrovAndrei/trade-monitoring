@@ -42,7 +42,7 @@ enum class ConnectionState { DISCONNECTED, CONNECTING, CONNECTED }
 interface LiveMarket {
     val state: StateFlow<ConnectionState>
 
-    /** Updates of one candle series (the forming candle on every trade, then its closed version). */
+    /** Updates of one candle series (the forming candle about once a second, then its closed version). */
     fun candleUpdates(symbol: Symbol, timeframe: Timeframe): Flow<Candle>
 
     /** Price ticks of [symbols]. */

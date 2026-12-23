@@ -2,6 +2,7 @@ package app.trademonitoring.feature.chart
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.common.SingleAppDispatchers
@@ -148,6 +149,60 @@ class ChartSlotEngineTest {
             val filled = awaitUntil { it.candles.size == 10 }
             assertEquals(2, repo.refreshCalls.size)
             assertEquals((1L..10L).map { it * MINUTE }, filled.candles.map { it.timeMs })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The price must follow the trades, not wait for the server's candle; a burst arrives as one update. */
+    @Test
+    fun `trades move the last price between candle updates`() = runTest {
+        repo.cache.value = candles(1L..5L)
+        engine().test {
+            awaitUntil { it.candles.size == 5 && !it.loading }
+            repo.sendLive(candle(6, close = 200.0, closed = false))
+            awaitUntil { it.lastPrice == 200.0 }
+
+            repo.sendTrade(Tick(BTC, 201.0, 1.0, 6 * MINUTE + 1_000))
+            awaitUntil { it.lastPrice == 201.0 }
+            repo.sendTrade(Tick(BTC, 202.0, 1.0, 6 * MINUTE + 1_010))
+            repo.sendTrade(Tick(BTC, 203.0, 1.0, 6 * MINUTE + 1_020))
+            assertEquals(203.0, awaitItem().lastPrice) // both at once
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A quiet instrument gets no live candle after the reconnect, and must not stay offline until it trades. */
+    @Test
+    fun `a connection that comes up refreshes a series that failed to load`() = runTest {
+        repo.cache.value = candles(1L..3L)
+        repo.connected.value = false
+        repo.refreshResult = Result.Failure(java.io.IOException("offline"))
+        engine().test {
+            awaitUntil { it.offline }
+            repo.refreshResult = Result.Success(Unit)
+            repo.serverPage = candles(4L..6L)
+            repo.connected.value = true
+            assertEquals(6, awaitUntil { !it.offline && it.candles.size == 6 }.candles.size)
+            assertEquals(2, repo.refreshCalls.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The candles closed while the connection was down come only with a refresh; the first connection needs none. */
+    @Test
+    fun `a connection that comes back refreshes the newest page`() = runTest {
+        repo.cache.value = candles(1L..3L)
+        engine().test {
+            awaitUntil { it.candles.size == 3 && !it.loading }
+            testScheduler.advanceUntilIdle()
+            assertEquals(1, repo.refreshCalls.size)
+
+            repo.connected.value = false
+            testScheduler.advanceUntilIdle()
+            repo.serverPage = candles(4L..5L)
+            repo.connected.value = true
+            awaitUntil { it.candles.size == 5 }
+            assertEquals(2, repo.refreshCalls.size)
             cancelAndIgnoreRemainingEvents()
         }
     }

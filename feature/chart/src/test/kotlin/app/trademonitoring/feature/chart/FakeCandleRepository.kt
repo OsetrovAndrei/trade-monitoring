@@ -1,6 +1,7 @@
 package app.trademonitoring.feature.chart
 
 import app.trademonitoring.contract.Candle
+import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.data.CandlePage
 import app.trademonitoring.core.data.CandleRepository
@@ -16,7 +17,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onSubscription
 
-/** [CandleRepository] for slot tests: the test sets the cache, the pages and the refresh result, and pushes live candles. */
+/** [CandleRepository] for slot tests: the test sets the cache, the pages and the refresh result, and pushes live candles
+ * and trades. */
 class FakeCandleRepository : CandleRepository {
     val cache = MutableStateFlow<List<Candle>>(emptyList())
     var refreshResult: Result<Unit> = Result.Success(Unit)
@@ -67,6 +69,16 @@ class FakeCandleRepository : CandleRepository {
         .onSubscription { liveCollectors++ }
         .onCompletion { liveCollectors-- }
         .filter { it.symbol == symbol && it.timeframe == timeframe }
+
+    private val trades = MutableSharedFlow<Tick>(extraBufferCapacity = 64)
+
+    override val connected = MutableStateFlow(true)
+
+    override fun trades(symbol: Symbol): Flow<Tick> = trades.filter { it.symbol == symbol }
+
+    fun sendTrade(trade: Tick) {
+        check(trades.tryEmit(trade)) { "trade buffer full" }
+    }
 
     fun sendLive(candle: Candle) {
         check(live.tryEmit(candle)) { "live buffer full" }

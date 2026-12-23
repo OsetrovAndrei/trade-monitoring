@@ -1,6 +1,7 @@
 package app.trademonitoring.core.data
 
 import app.trademonitoring.contract.Candle
+import app.trademonitoring.contract.Tick
 import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
@@ -30,11 +31,18 @@ interface CandleRepository {
     suspend fun applyLive(candle: Candle)
 
     /**
-     * Live updates of one series while collected: the forming candle on every trade, then its closed version.
+     * Live updates of one series while collected: the forming candle about once a second, then its closed version.
+     * [trades] has the price in between.
      * Closed candles are stored in the cache as they arrive; the forming one is not, so a tick costs no database write.
      * Collect it only while the chart is visible: the WebSocket stays connected while anything collects.
      */
     fun live(symbol: Symbol, timeframe: Timeframe): Flow<Candle>
+
+    /** Every trade of [symbol] while collected, as it happens. Holds the connection as [live] does. */
+    fun trades(symbol: Symbol): Flow<Tick>
+
+    /** Whether the live connection is up; collecting it does not open one. */
+    val connected: Flow<Boolean>
 
     companion object {
         const val DEFAULT_WINDOW = 1_000
