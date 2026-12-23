@@ -62,6 +62,7 @@ private const val LOAD_OLDER_MARGIN_BARS = 20
 
 /** Below this height a slot with indicator panes drops the volume bars. */
 private val LOW_SLOT_HEIGHT = 320.dp
+private const val PHONE_MIN_SIDE_DP = 600
 
 /**
  * A chart slot, stateless: header (instrument, timeframe, price, change, menu) and the chart.
@@ -93,8 +94,10 @@ internal fun ChartSlotScreen(
     ) {
         // A small slot of the 9-grid drops the axes and the volume; full screen always shows everything.
         val small = !isFullscreen && (maxWidth < 240.dp || maxHeight < 180.dp)
-        // A low slot (a phone in landscape) gives the RSI and MACD panes the volume's share instead of squashing them.
+        // A low slot of a phone (landscape) has no room for the RSI and MACD panes; full screen shows them.
+        val phone = LocalConfiguration.current.smallestScreenWidthDp < PHONE_MIN_SIDE_DP
         val low = maxHeight < LOW_SLOT_HEIGHT
+        val hidePanes = phone && low && !isFullscreen
         Column(Modifier.fillMaxSize()) {
             SlotHeader(
                 state = state,
@@ -113,7 +116,7 @@ internal fun ChartSlotScreen(
                         text = stringResource(R.string.chart_slot_error),
                         action = stringResource(R.string.chart_slot_retry) to { onEvent(ChartSlotEvent.Retry) },
                     )
-                    else -> SlotChart(state = state, small = small, low = low, onEvent = onEvent)
+                    else -> SlotChart(state = state, small = small, low = low, hidePanes = hidePanes, onEvent = onEvent)
                 }
             }
         }
@@ -179,7 +182,7 @@ private fun SlotHeader(
 }
 
 @Composable
-private fun SlotChart(state: ChartSlotUiState, small: Boolean, low: Boolean, onEvent: (ChartSlotEvent) -> Unit) {
+private fun SlotChart(state: ChartSlotUiState, small: Boolean, low: Boolean, hidePanes: Boolean, onEvent: (ChartSlotEvent) -> Unit) {
     val style = rememberChartStyle(state.timeframe)
     // A new series starts at its latest candles again.
     val chartState = remember(state.symbol, state.timeframe) { ChartState() }
@@ -213,10 +216,10 @@ private fun SlotChart(state: ChartSlotUiState, small: Boolean, low: Boolean, onE
             type = state.chartType,
             state = chartState,
             markers = newsMarkers,
-            showVolume = !small && !(low && indicators.panes.isNotEmpty()),
+            showVolume = !small && !(low && !hidePanes && indicators.panes.isNotEmpty()),
             showAxes = !small,
             lines = indicators.lines,
-            panes = indicators.panes,
+            panes = if (hidePanes) emptyList() else indicators.panes,
             onCrosshairChange = { crosshair = it },
             onMarkerClick = { marker -> selectedMarker = marker.id },
         )
