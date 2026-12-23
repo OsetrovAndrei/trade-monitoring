@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.common.AppDispatchers
 import app.trademonitoring.core.data.CandleRepository
+import app.trademonitoring.core.domain.settings.SettingsRepository
 import app.trademonitoring.core.model.Symbol
 import app.trademonitoring.core.model.Timeframe
 import app.trademonitoring.core.ui.ChartOverlay
@@ -13,6 +14,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -35,6 +38,7 @@ class ChartSlotViewModel @Inject constructor(
     overlays: Set<@JvmSuppressWildcards ChartOverlay>,
     dispatchers: AppDispatchers,
     private val settingsStore: ChartSlotSettingsStore,
+    appSettings: SettingsRepository,
 ) : ViewModel() {
     private val key = MutableStateFlow<SlotKey?>(null)
     private val settingsKey = MutableStateFlow<String?>(null)
@@ -46,8 +50,10 @@ class ChartSlotViewModel @Inject constructor(
     private val chartType = settings.map { it.chartType }
     private val indicators = settings.map { it.indicators }
 
-    val state: StateFlow<ChartSlotUiState> = ChartSlotEngine(candles, overlays, dispatchers)
-        .state(key, chartType, indicators, olderRequests, retries)
+    val state: StateFlow<ChartSlotUiState> = combine(
+        ChartSlotEngine(candles, overlays, dispatchers).state(key, chartType, indicators, olderRequests, retries),
+        appSettings.settings.map { it.hidePanesInLowSlots }.distinctUntilChanged(),
+    ) { slot, hide -> slot.copy(hidePanesInLowSlots = hide) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChartSlotUiState())
 
     /**

@@ -20,6 +20,8 @@
     <string name="settings_theme_soon">%1$s · скоро</string>
     <string name="settings_less_effects">Меньше эффектов</string>
     <string name="settings_less_effects_hint">Без размытия стекла. На Android 9–11 включено всегда</string>
+    <string name="settings_hide_panes">Скрывать RSI и MACD в низких окнах</string>
+    <string name="settings_hide_panes_hint">В полном экране они видны всегда</string>
     <string name="settings_section_language">Язык</string>
     <string name="settings_section_content">Контент</string>
     <string name="settings_russian_content">Российский рынок и источники</string>

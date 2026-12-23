@@ -97,7 +97,7 @@ internal fun ChartSlotScreen(
         val small = !isFullscreen && (maxWidth < 240.dp || maxHeight < 180.dp)
         // A low slot (a phone in landscape, the 9-grid) has no room for the RSI and MACD panes; full screen shows them.
         val low = maxHeight < LOW_SLOT_HEIGHT
-        val hidePanes = !isFullscreen && maxHeight < NO_PANES_SLOT_HEIGHT
+        val hidePanes = state.hidePanesInLowSlots && !isFullscreen && maxHeight < NO_PANES_SLOT_HEIGHT
         Column(Modifier.fillMaxSize()) {
             SlotHeader(
                 state = state,

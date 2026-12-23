@@ -33,6 +33,7 @@ class DataStoreSettingsRepository(
                 serverUrl = prefs[SERVER_URL] ?: defaults.serverUrl,
                 accessToken = prefs[ACCESS_TOKEN] ?: defaults.accessToken,
                 lessEffects = prefs[LESS_EFFECTS] ?: defaults.lessEffects,
+                hidePanesInLowSlots = prefs[HIDE_PANES_IN_LOW_SLOTS] ?: defaults.hidePanesInLowSlots,
             )
         }
         .distinctUntilChanged()
@@ -70,11 +71,16 @@ class DataStoreSettingsRepository(
         store.edit { it[LESS_EFFECTS] = enabled }
     }
 
+    override suspend fun setHidePanesInLowSlots(hide: Boolean) {
+        store.edit { it[HIDE_PANES_IN_LOW_SLOTS] = hide }
+    }
+
     private companion object {
         val THEME_ID = stringPreferencesKey("theme_id")
         val SHOW_RUSSIAN_CONTENT = booleanPreferencesKey("show_russian_content")
         val SERVER_URL = stringPreferencesKey("server_url")
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val LESS_EFFECTS = booleanPreferencesKey("less_effects")
+        val HIDE_PANES_IN_LOW_SLOTS = booleanPreferencesKey("hide_panes_in_low_slots")
     }
 }

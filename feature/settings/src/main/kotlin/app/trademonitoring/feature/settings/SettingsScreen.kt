@@ -197,6 +197,12 @@ private fun AppearanceSection(state: SettingsUiState, onEvent: (SettingsEvent) -
             checked = state.lessEffects,
             onCheckedChange = { onEvent(SettingsEvent.LessEffectsChanged(it)) },
         )
+        SwitchRow(
+            title = stringResource(R.string.settings_hide_panes),
+            subtitle = stringResource(R.string.settings_hide_panes_hint),
+            checked = state.hidePanesInLowSlots,
+            onCheckedChange = { onEvent(SettingsEvent.HidePanesInLowSlotsChanged(it)) },
+        )
     }
 }
 

@@ -30,6 +30,8 @@ data class ChartSlotUiState(
     val loadingOlder: Boolean = false,
     /** False once scroll-back reached the start of the server's history. */
     val hasMoreHistory: Boolean = true,
+    /** The user's setting: a slot too low for the RSI and MACD panes leaves them out. */
+    val hidePanesInLowSlots: Boolean = true,
 )
 
 /**
@@ -40,7 +42,14 @@ internal fun ChartSlotUiState.forSlot(symbol: Symbol?, timeframe: Timeframe): Ch
     if (this.symbol == symbol && (symbol == null || this.timeframe == timeframe)) {
         this
     } else {
-        ChartSlotUiState(symbol, timeframe, chartType = chartType, indicators = indicators, loading = symbol != null)
+        ChartSlotUiState(
+            symbol,
+            timeframe,
+            chartType = chartType,
+            indicators = indicators,
+            loading = symbol != null,
+            hidePanesInLowSlots = hidePanesInLowSlots,
+        )
     }
 
 /** One-way events from the slot UI to [ChartSlotViewModel]. */

@@ -33,4 +33,6 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     }
 
     override suspend fun setLessEffects(enabled: Boolean) = state.update { it.copy(lessEffects = enabled) }
+
+    override suspend fun setHidePanesInLowSlots(hide: Boolean) = state.update { it.copy(hidePanesInLowSlots = hide) }
 }
