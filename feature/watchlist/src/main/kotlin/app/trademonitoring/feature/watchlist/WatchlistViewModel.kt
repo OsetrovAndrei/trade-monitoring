@@ -58,16 +58,17 @@ class WatchlistViewModel internal constructor(
         Selection(lists, lists.firstOrNull { it.id == id } ?: lists.firstOrNull())
     }
 
-    private val prices: Flow<Map<Symbol, Quote>> = selection
+    private val prices: Flow<QuoteBoard> = selection
         .map { it.current?.symbols.orEmpty() }
         .distinctUntilChanged()
-        .flatMapLatest { symbols -> quotes.quotes(symbols).onStart { emit(emptyMap()) } }
+        .flatMapLatest { symbols -> quotes.quotes(symbols).onStart { emit(QuoteBoard()) } }
 
     val state: StateFlow<WatchlistUiState> = combine(selection, prices, notice) { sel, prices, notice ->
         WatchlistUiState(
             lists = sel.lists.map { ListTab(it.id, it.name) },
             selectedId = sel.current?.id,
-            rows = sel.current?.symbols.orEmpty().map { QuoteRow(it, prices[it]) },
+            rows = sel.current?.symbols.orEmpty().map { QuoteRow(it, prices.quotes[it]) },
+            offline = prices.offline,
             loaded = true,
             notice = notice,
         )

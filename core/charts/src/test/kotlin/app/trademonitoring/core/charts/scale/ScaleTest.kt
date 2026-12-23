@@ -51,6 +51,29 @@ class TimeRangeTest {
     }
 }
 
+class ClampToDataTest {
+    @Test
+    fun `a tenth of the screen stays free after the newest candle`() {
+        assertEquals(TimeRange(1_100, 2_100), TimeRange(5_000, 6_000).clampToData(0, 2_000))
+    }
+
+    @Test
+    fun `half of the screen may be empty before the oldest candle`() {
+        assertEquals(TimeRange(-500, 500), TimeRange(-4_000, -3_000).clampToData(0, 10_000))
+    }
+
+    @Test
+    fun `short data stays at the right edge of a wide window`() {
+        assertEquals(TimeRange(-890, 110), TimeRange(0, 1_000).clampToData(0, 10))
+    }
+
+    @Test
+    fun `a range inside the limits is kept`() {
+        val range = TimeRange(100, 1_100)
+        assertEquals(range, range.clampToData(0, 2_000))
+    }
+}
+
 class TimeScaleTest {
     @Test
     fun `time and x map both ways`() {

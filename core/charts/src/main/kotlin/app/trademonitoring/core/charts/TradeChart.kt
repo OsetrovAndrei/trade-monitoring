@@ -31,6 +31,7 @@ import app.trademonitoring.core.charts.scale.NewsMarker
 import app.trademonitoring.core.charts.scale.PriceRange
 import app.trademonitoring.core.charts.scale.PriceScale
 import app.trademonitoring.core.charts.scale.TimeScale
+import app.trademonitoring.core.charts.scale.clampToData
 import app.trademonitoring.core.charts.scale.defaultRange
 import app.trademonitoring.core.charts.scale.nearestIndex
 import app.trademonitoring.core.charts.scale.visibleIndices
@@ -124,8 +125,7 @@ fun TradeChart(
                     var next = current
                     if (zoom != 1f) next = next.zoomAround(zoom.toDouble(), anchor, minWidth, maxWidth)
                     next = next.panBy(-(pan.x / plotWidth * next.widthMs).roundToLong())
-                    // Keep at least a half screen of data in view on both sides.
-                    state.range = next.shiftInto(data.first().timeMs - next.widthMs / 2, data.last().timeMs + next.widthMs / 2)
+                    state.range = next.clampToData(data.first().timeMs, data.last().timeMs)
                 }
             }
             .pointerInput(axisWidthPx, axisHeightPx) {

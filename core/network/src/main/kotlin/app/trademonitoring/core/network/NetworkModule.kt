@@ -24,7 +24,8 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun marketApi(client: OkHttpClient, settings: SettingsRepository): MarketApi = HttpMarketApi(client, settings)
+    fun marketApi(client: OkHttpClient, settings: SettingsRepository, dispatchers: AppDispatchers): MarketApi =
+        HttpMarketApi(client, settings, dispatchers)
 
     @Provides
     @Singleton

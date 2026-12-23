@@ -2,6 +2,7 @@ package app.trademonitoring.feature.watchlist
 
 import androidx.compose.runtime.Immutable
 import app.trademonitoring.contract.Candle
+import app.trademonitoring.core.common.Result
 import app.trademonitoring.core.common.getOrNull
 import app.trademonitoring.core.domain.market.dayReferenceIndex
 import app.trademonitoring.core.model.Symbol
@@ -36,10 +37,14 @@ data class Quote(
         else Quote(newPrice, (newPrice - reference) / reference * 100.0, reference)
 }
 
+/** The quotes known so far; [offline] when the server answered none of the last refresh's requests. */
+@Immutable
+data class QuoteBoard(val quotes: Map<Symbol, Quote> = emptyMap(), val offline: Boolean = false)
+
 /** Where the watchlist gets prices. A live source can replace the REST one without touching the screen. */
 fun interface QuoteSource {
-    /** Emits the quotes known so far, again on every refresh. A symbol with no quote yet is absent from the map. */
-    fun quotes(symbols: List<Symbol>): Flow<Map<Symbol, Quote>>
+    /** Emits the board again on every refresh. A symbol with no quote yet is absent from it. */
+    fun quotes(symbols: List<Symbol>): Flow<QuoteBoard>
 }
 
 /**
@@ -73,9 +78,9 @@ class RestQuoteSource(
     private val api: MarketApi,
     private val refreshMs: Long = DEFAULT_REFRESH_MS,
 ) : QuoteSource {
-    override fun quotes(symbols: List<Symbol>): Flow<Map<Symbol, Quote>> = flow {
+    override fun quotes(symbols: List<Symbol>): Flow<QuoteBoard> = flow {
         if (symbols.isEmpty()) {
-            emit(emptyMap())
+            emit(QuoteBoard())
             return@flow
         }
         var known = emptyMap<Symbol, Quote>()
@@ -83,18 +88,21 @@ class RestQuoteSource(
             val fresh = coroutineScope {
                 symbols.map { symbol -> async { symbol to fetch(symbol) } }.awaitAll()
             }
-            known = known + fresh.mapNotNull { (symbol, quote) -> quote?.let { symbol to it } }
-            emit(known)
+            known = known + fresh.mapNotNull { (symbol, result) -> result.getOrNull()?.let { symbol to it } }
+            emit(QuoteBoard(known, offline = fresh.all { (_, result) -> result is Result.Failure }))
             delay(refreshMs)
         }
     }
 
-    private suspend fun fetch(symbol: Symbol): Quote? {
-        val hourly = api.candles(symbol, QUOTE_TIMEFRAME, limit = QUOTE_CANDLES).getOrNull()?.candles ?: return null
-        if (hourly.isNotEmpty()) return quoteFrom(hourly)
+    /** The quote of [symbol] (null while the server has no candles of it), or the failure of the request. */
+    private suspend fun fetch(symbol: Symbol): Result<Quote?> {
+        val response = api.candles(symbol, QUOTE_TIMEFRAME, limit = QUOTE_CANDLES)
+        if (response is Result.Failure) return response
+        val hourly = response.getOrNull()?.candles.orEmpty()
+        if (hourly.isNotEmpty()) return Result.Success(quoteFrom(hourly))
         // No hour has closed yet for a symbol the server has only just started to record: show the last minute's price.
         val minute = api.candles(symbol, Timeframe.M1, limit = 1).getOrNull()?.candles?.lastOrNull()
-        return minute?.let { Quote(price = it.close, changePercent = null) }
+        return Result.Success(minute?.let { Quote(price = it.close, changePercent = null) })
     }
 
     companion object {
@@ -113,16 +121,18 @@ class LiveQuoteSource(
     private val throttleMs: Long = DEFAULT_THROTTLE_MS,
 ) : QuoteSource {
     @OptIn(FlowPreview::class)
-    override fun quotes(symbols: List<Symbol>): Flow<Map<Symbol, Quote>> {
+    override fun quotes(symbols: List<Symbol>): Flow<QuoteBoard> {
         if (symbols.isEmpty()) return base.quotes(symbols)
         val prices = live.tickUpdates(symbols)
             .scan(emptyMap<Symbol, Double>()) { acc, tick -> acc + (tick.symbol to tick.price) }
             .sample(throttleMs)
             .onStart { emit(emptyMap()) }
-        return combine(base.quotes(symbols), prices) { quotes, ticks ->
+        return combine(base.quotes(symbols), prices) { board, ticks ->
+            val quotes = board.quotes
             val moved = quotes.mapValues { (symbol, quote) -> ticks[symbol]?.let(quote::withPrice) ?: quote }
             // A traded symbol without history yet has a price already.
-            moved + ticks.filterKeys { it !in quotes }.mapValues { (_, price) -> Quote(price, changePercent = null) }
+            val added = ticks.filterKeys { it !in quotes }.mapValues { (_, price) -> Quote(price, changePercent = null) }
+            board.copy(quotes = moved + added)
         }
     }
 
