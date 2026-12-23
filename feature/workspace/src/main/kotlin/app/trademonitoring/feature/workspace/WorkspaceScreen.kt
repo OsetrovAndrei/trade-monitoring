@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,27 +60,32 @@ fun WorkspaceScreen(
 ) {
     val smallestScreenDp = LocalConfiguration.current.smallestScreenWidthDp
     Column(modifier.fillMaxSize()) {
-        TmTopBar(
-            title = state.workspaceName.takeIf { it.isNotEmpty() && it != DEFAULT_WORKSPACE_NAME }
-                ?: stringResource(R.string.workspace_default_title),
-            actions = {
-                TmButton(
-                    text = stringResource(R.string.workspace_layout_action),
-                    onClick = { onEvent(WorkspaceEvent.OpenLayoutSheet) },
-                    style = TmButtonStyle.Secondary,
-                    enabled = !state.isLoading,
-                )
-            },
-        )
+        // Full screen is the chart alone: no title bar, and the route hides the tabs.
+        val fullscreen = state.fullscreenSlot?.let { state.slots.getOrNull(it) }
+        if (fullscreen == null) {
+            TmTopBar(
+                title = state.workspaceName.takeIf { it.isNotEmpty() && it != DEFAULT_WORKSPACE_NAME }
+                    ?: stringResource(R.string.workspace_default_title),
+                actions = {
+                    TmButton(
+                        text = stringResource(R.string.workspace_layout_action),
+                        onClick = { onEvent(WorkspaceEvent.OpenLayoutSheet) },
+                        style = TmButtonStyle.Secondary,
+                        enabled = !state.isLoading,
+                    )
+                },
+            )
+        }
         BoxWithConstraints(
             Modifier
                 .weight(1f)
                 .fillMaxSize()
+                // Without the bars the chart has to keep clear of the system bars and the cutout itself.
+                .then(if (fullscreen != null) Modifier.safeDrawingPadding() else Modifier)
                 .padding(horizontal = TmSize.screenPadding)
                 .padding(bottom = TmSize.screenPadding),
         ) {
             if (!state.isLoading) {
-                val fullscreen = state.fullscreenSlot?.let { state.slots.getOrNull(it) }
                 if (fullscreen != null) {
                     SlotCell(fullscreen, state, onEvent, slotContent, hasPicker = picker != null, Modifier.fillMaxSize())
                 } else {
