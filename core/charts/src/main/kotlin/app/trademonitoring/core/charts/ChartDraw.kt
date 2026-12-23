@@ -21,6 +21,9 @@ import app.trademonitoring.core.charts.scale.ChartCandle
 import app.trademonitoring.core.charts.scale.ChartLayout
 import app.trademonitoring.core.charts.scale.ChartCrosshair
 import app.trademonitoring.core.charts.scale.ChartType
+import app.trademonitoring.core.charts.scale.PriceExtremes
+import app.trademonitoring.core.charts.scale.extremeLabelTops
+import app.trademonitoring.core.charts.scale.priceExtremes
 import app.trademonitoring.core.charts.scale.NewsMarker
 import app.trademonitoring.core.charts.scale.PriceRange
 import app.trademonitoring.core.charts.scale.PriceScale
@@ -73,6 +76,9 @@ internal class ChartFrame(
 
     /** The largest visible volume (0 when the volume bars are off), the scale of the volume bars. */
     val volumeMax: Double = if (showVolume) candles.visibleIndices(range, intervalMs).maxOfOrNull { candles[it].volume } ?: 0.0 else 0.0
+
+    /** The highest and lowest price on screen, marked on the right of the chart; null without visible candles. */
+    val extremes: PriceExtremes? = priceExtremes(candles, type, candles.visibleIndices(range))
 
     /**
      * The scale of each pane, null when the pane has nothing to show in view (or no room). A pane without a fixed range
@@ -133,6 +139,7 @@ internal data class StaticKey(
     val plotHeight: Float,
     val showVolume: Boolean,
     val showAxes: Boolean,
+    val extremes: PriceExtremes?,
     val colors: ChartColors,
     val formatters: ChartFormatters,
     val lines: List<SeriesKey>,
@@ -156,6 +163,7 @@ internal fun ChartFrame.staticKey() = StaticKey(
     plotHeight = plotHeight,
     showVolume = showVolume,
     showAxes = showAxes,
+    extremes = extremes,
     colors = colors,
     formatters = formatters,
     lines = lines.map { it.key(candles.size) },
@@ -210,6 +218,7 @@ internal fun DrawScope.drawDynamic(frame: ChartFrame, text: TextMeasurer, labelS
         drawMarkers(frame)
     }
     drawPanesDynamic(frame, indices, text, labelStyle)
+    drawExtremeLabels(frame, text, labelStyle)
     frame.crosshair?.let { drawCrosshair(frame, it, text, labelStyle.copy(color = frame.colors.crosshairLabelText)) }
 }
 
@@ -230,6 +239,7 @@ internal fun DrawScope.drawChart(frame: ChartFrame, paths: ChartPaths, text: Tex
     }
     drawPanesStatic(frame, all, paths, text, labelStyle)
     drawPanesDynamic(frame, IntRange.EMPTY, text, labelStyle)
+    drawExtremeLabels(frame, text, labelStyle)
     frame.crosshair?.let { drawCrosshair(frame, it, text, labelStyle.copy(color = c.crosshairLabelText)) }
 }
 
@@ -239,11 +249,16 @@ private fun DrawScope.drawGridAndLabels(frame: ChartFrame, text: TextMeasurer, s
     val pad = 4.dp.toPx()
     // Price levels: horizontal lines and labels on the right axis.
     val priceCount = maxOf(2, (frame.priceHeight / 44.dp.toPx()).toInt())
+    val taken = extremeLabels(frame, text, style)
     for (price in niceTicks(frame.priceRange, priceCount)) {
         val y = frame.priceScale.yOf(price)
         drawLine(c.grid, Offset(0f, y), Offset(frame.plotWidth, y), gridWidth)
         val label = text.measure(frame.formatters.price(price), style)
-        drawText(label, topLeft = Offset(frame.plotWidth + pad, y - label.size.height / 2f))
+        val top = y - label.size.height / 2f
+        // A level whose number would run into the max or min label keeps only its line.
+        if (taken.none { top < it.top + it.height && it.top < top + label.size.height }) {
+            drawText(label, topLeft = Offset(frame.plotWidth + pad, top))
+        }
     }
     // Time marks: vertical lines and labels on the bottom axis.
     val timeCount = maxOf(2, (frame.plotWidth / 76.dp.toPx()).toInt())
@@ -255,6 +270,46 @@ private fun DrawScope.drawGridAndLabels(frame: ChartFrame, text: TextMeasurer, s
         drawText(label, topLeft = Offset(x - label.size.width / 2f, frame.plotHeight + pad))
     }
 }
+
+/** A max or min label on the right of the chart: its text, the color of its kind and the box it takes. */
+private class ExtremeLabel(val text: TextLayoutResult, val color: Color, val top: Float, val height: Float)
+
+private fun DrawScope.extremeLabels(frame: ChartFrame, text: TextMeasurer, style: TextStyle): List<ExtremeLabel> {
+    val extremes = frame.extremes ?: return emptyList()
+    val c = frame.colors
+    val high = text.measure(frame.formatters.price(extremes.high), style.copy(color = c.up))
+    val low = text.measure(frame.formatters.price(extremes.low), style.copy(color = c.down))
+    val height = high.size.height + 2 * EXTREME_PADDING.toPx()
+    val (highTop, lowTop) = extremeLabelTops(
+        highY = frame.priceScale.yOf(extremes.high),
+        lowY = frame.priceScale.yOf(extremes.low),
+        labelHeight = height,
+        height = frame.priceHeight,
+    )
+    return listOf(ExtremeLabel(high, c.up, highTop, height), ExtremeLabel(low, c.down, lowTop, height))
+}
+
+/**
+ * The highest price on screen (in the up color) and the lowest (in the down color), at their levels: on the price axis,
+ * or over the right edge of the plot when the chart has no axes (small slots).
+ */
+private fun DrawScope.drawExtremeLabels(frame: ChartFrame, text: TextMeasurer, style: TextStyle) {
+    val pad = EXTREME_PADDING.toPx()
+    for (label in extremeLabels(frame, text, style)) {
+        val width = label.text.size.width + 2 * pad
+        val left = if (frame.showAxes) frame.plotWidth + 2.dp.toPx() else frame.plotWidth - width
+        val topLeft = Offset(left, label.top)
+        val size = Size(width, label.height)
+        // Over the candles a backdrop keeps the number readable: the text color of a label is the theme's dark side.
+        if (!frame.showAxes) drawRect(frame.colors.crosshairLabelText.copy(alpha = EXTREME_BACKDROP_ALPHA), topLeft, size)
+        drawRect(label.color.copy(alpha = EXTREME_BACKGROUND_ALPHA), topLeft, size)
+        drawText(label.text, topLeft = Offset(left + pad, label.top + pad))
+    }
+}
+
+private val EXTREME_PADDING = 2.dp
+private const val EXTREME_BACKGROUND_ALPHA = 0.18f
+private const val EXTREME_BACKDROP_ALPHA = 0.75f
 
 private fun visible(frame: ChartFrame) = frame.candles.visibleIndices(frame.range, frame.intervalMs)
 

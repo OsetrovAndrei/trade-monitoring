@@ -30,8 +30,9 @@ class StaticKeyTest {
         paneValues: DoubleArray = values(),
         levels: List<Double> = listOf(30.0, 70.0),
         range: PriceRange? = rsiRange,
+        data: List<ChartCandle> = candles,
     ) = ChartFrame(
-        candles = candles,
+        candles = data,
         intervalMs = interval,
         type = ChartType.Candles,
         range = TimeRange(0, 10 * interval),
@@ -65,6 +66,12 @@ class StaticKeyTest {
         assertNotEquals(key(), key(lineWidth = 2f))
         assertNotEquals(key(), key(levels = listOf(20.0, 80.0)))
         assertNotEquals(key(), key(range = PriceRange(-10.0, 110.0)))
+    }
+
+    @Test
+    fun `a new visible high moves the max label, so it redraws the labels`() {
+        val spike = candles.dropLast(1) + candles.last().copy(high = 15.0)
+        assertNotEquals(key(), key(data = spike))
     }
 
     @Test
