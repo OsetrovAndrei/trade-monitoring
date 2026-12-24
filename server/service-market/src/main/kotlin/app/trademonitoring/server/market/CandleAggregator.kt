@@ -87,6 +87,10 @@ class CandleAggregator(private val timeframes: List<Timeframe> = Timeframe.entri
         return result
     }
 
+    /** The forming candle of a series as it is now; null before its first trade and between a close and the next trade. */
+    @Synchronized
+    fun forming(symbol: Symbol, timeframe: Timeframe): Candle? = open[Key(symbol, timeframe)]?.candle
+
     /** True when [candle], just closed, may miss trades; asking clears the mark. */
     @Synchronized
     fun consumePartial(candle: Candle): Boolean = partialClosed.remove(Key(candle.symbol, candle.timeframe) to candle.openTimeMs)

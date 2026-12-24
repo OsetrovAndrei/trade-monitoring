@@ -328,4 +328,33 @@ class MarketSocketTest {
         transport.attempts.single().listener.onMessage(ContractFixtures.load("ws/tick"))
         assertEquals(btc, ticks.await().symbol)
     }
+
+    /** The server sends the forming candle on subscribe only, and a second collector of a series subscribes nothing. */
+    @Test
+    fun `a second collector of a series starts with its forming candle`() = runTest {
+        val transport = FakeTransport()
+        val socket = socket(transport)
+        val first = backgroundScope.launch { socket.candleUpdates(btc, Timeframe.H1).collect {} }
+        runCurrent()
+        val attempt = transport.attempts.single()
+        attempt.listener.onOpen()
+        runCurrent()
+        attempt.listener.onMessage(candleMessage(btc, Timeframe.H1, 3_600_000))
+
+        val received = mutableListOf<Candle>()
+        val second = backgroundScope.launch { socket.candleUpdates(btc, Timeframe.H1).collect { received += it } }
+        runCurrent()
+        assertEquals(listOf(3_600_000L), received.map { it.openTimeMs })
+
+        // Nobody holds the series any more: what is remembered would be old by the next subscription.
+        val keepsConnection = backgroundScope.launch { socket.tickUpdates(listOf(eth)).collect {} }
+        first.cancel()
+        second.cancel()
+        runCurrent()
+        val later = mutableListOf<Candle>()
+        backgroundScope.launch { socket.candleUpdates(btc, Timeframe.H1).collect { later += it } }
+        runCurrent()
+        assertTrue(later.isEmpty())
+        keepsConnection.cancel()
+    }
 }

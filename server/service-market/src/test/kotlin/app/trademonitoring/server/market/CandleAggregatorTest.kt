@@ -70,4 +70,17 @@ class CandleAggregatorTest {
         assertEquals(20_000 * day, Timeframe.D1.bucketStart(20_000 * day + 12_345_678))
         assertEquals(Timeframe.H4, Timeframe.fromCode("4h"))
     }
+
+    /** The gateway sends this candle to a new subscriber: it must be the live one, and none once it has closed. */
+    @Test
+    fun `forming returns the open candle until it closes`() {
+        val agg = CandleAggregator(listOf(Timeframe.M1))
+        assertEquals(null, agg.forming(btc, Timeframe.M1))
+        agg.onTick(tick(100.0, 1.0, 5_000))
+        agg.onTick(tick(101.0, 1.0, 6_000))
+        agg.drainUpdated()
+        assertEquals(101.0, agg.forming(btc, Timeframe.M1)?.close)
+        agg.closeExpired(60_000)
+        assertEquals(null, agg.forming(btc, Timeframe.M1))
+    }
 }
