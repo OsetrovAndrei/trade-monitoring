@@ -1,0 +1,89 @@
+# Home laptop dev server (4 GB WSL2 VM, x86-64 without AVX2). Layered over docker-compose.yml:
+#   COMPOSE_FILE=docker-compose.yml:deploy/docker-compose.laptop.yml in .env, then plain `docker compose ...`.
+# Service images come from GHCR (published by CI from main), so Gradle never runs on the laptop.
+# Only the proxy is published, on 127.0.0.1. Memory limits add up to about 3.1 GB.
+x-health: &health
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 90s
+
+# The images start the JVM with ZGC, which needs more memory: switch it off before picking the serial collector.
+x-jvm: &jvm
+  JAVA_OPTS: -Xms64m -Xmx256m -XX:-UseZGC -XX:+UseSerialGC
+
+services:
+  market:
+    image: ghcr.io/osetrovandrei/trade-monitoring-market:${TM_IMAGE_TAG:-main}
+    build: !reset null
+    ports: !reset []
+    mem_limit: 640m
+    environment:
+      JAVA_OPTS: -Xms64m -Xmx384m -XX:-UseZGC -XX:+UseSerialGC
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/health"]
+
+  core-api:
+    image: ghcr.io/osetrovandrei/trade-monitoring-core-api:${TM_IMAGE_TAG:-main}
+    build: !reset null
+    ports: !reset []
+    mem_limit: 512m
+    environment: *jvm
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8082/health"]
+
+  assistant:
+    image: ghcr.io/osetrovandrei/trade-monitoring-assistant:${TM_IMAGE_TAG:-main}
+    build: !reset null
+    ports: !reset []
+    mem_limit: 448m
+    environment: *jvm
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8083/health"]
+
+  workers:
+    image: ghcr.io/osetrovandrei/trade-monitoring-workers:${TM_IMAGE_TAG:-main}
+    build: !reset null
+    ports: !reset []
+    mem_limit: 512m
+    environment: *jvm
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8084/health"]
+
+  proxy:
+    ports: !override ["127.0.0.1:${TM_PORT:-18080}:8080"]
+    mem_limit: 64m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/market/health"]
+
+  nats:
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 128m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8222/healthz"]
+
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 768m
+    shm_size: 128m
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=50"]
+    environment:
+      TS_TUNE_MEMORY: 768MB
+      TS_TUNE_NUM_CPUS: "2"
+
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 96m
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "redis-cli", "ping"]
