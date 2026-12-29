@@ -205,13 +205,14 @@ private fun SlotChart(state: ChartSlotUiState, small: Boolean, low: Boolean, hid
     val newsMarkers = remember(state.markers) { state.markers.map { NewsMarker(it.id, it.timeMs) } }
 
     val oldest by rememberUpdatedState(state.candles.firstOrNull()?.timeMs)
+    val newest by rememberUpdatedState(state.candles.lastOrNull()?.timeMs)
     val canLoadOlder by rememberUpdatedState(state.hasMoreHistory && !state.loadingOlder)
     val interval = state.timeframe.millis
     LaunchedEffect(chartState, interval) {
         // The oldest candle while the view is near it, else null: asks once per oldest candle, so a page that still
         // ends in view asks for the next one, and a lifted block after a failure asks again.
         snapshotFlow {
-            val from = chartState.range?.fromMs
+            val from = newest?.let(chartState::visibleRange)?.fromMs
             val first = oldest
             first.takeIf { canLoadOlder && from != null && first != null && from < first + interval * LOAD_OLDER_MARGIN_BARS }
         }.distinctUntilChanged().collect { near -> if (near != null) onEvent(ChartSlotEvent.LoadOlder) }
