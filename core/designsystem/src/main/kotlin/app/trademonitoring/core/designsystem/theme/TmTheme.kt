@@ -21,7 +21,7 @@ internal val LocalTmTypography = staticCompositionLocalOf<TmTypography> { error(
  * It also configures Material 3, so stock components pick up the same colors and fonts.
  *
  * @param themeId one of [TmThemes]; an unknown id gives Aurora.
- * @param lessEffects forces the translucent-fill glass instead of the blur (the "Less effects" setting).
+ * @param lessEffects forces the translucent-fill glass instead of the see-through one (the "Less effects" setting).
  */
 @Composable
 fun TmTheme(
@@ -57,7 +57,7 @@ object TmTheme {
     val typography: TmTypography
         @Composable @ReadOnlyComposable get() = LocalTmTypography.current
 
-    /** How glass surfaces are drawn now: blurred or the translucent fill. */
+    /** How glass surfaces are drawn now: see-through or the translucent fill. */
     val glassMode: GlassMode
         @Composable @ReadOnlyComposable get() = LocalGlassMode.current
 }

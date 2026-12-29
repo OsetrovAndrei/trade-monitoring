@@ -8,8 +8,8 @@
     <string name="ds_demo_glass">Скло</string>
     <string name="ds_demo_glass_auto">За замовчуванням</string>
     <string name="ds_demo_glass_less">Менше ефектів</string>
-    <string name="ds_demo_blur_on">Розмиття увімкнено: API 31 і вище</string>
-    <string name="ds_demo_blur_off">API нижче 31: напівпрозора заливка без розмиття</string>
+    <string name="ds_demo_blur_on">Тло видно крізь скло: API 31 і вище</string>
+    <string name="ds_demo_blur_off">API нижче 31: рівна напівпрозора заливка</string>
     <string name="ds_demo_buttons">Кнопки</string>
     <string name="ds_demo_primary">Основна</string>
     <string name="ds_demo_secondary">Другорядна</string>

@@ -8,8 +8,8 @@
     <string name="ds_demo_glass">Стекло</string>
     <string name="ds_demo_glass_auto">По умолчанию</string>
     <string name="ds_demo_glass_less">Меньше эффектов</string>
-    <string name="ds_demo_blur_on">Размытие включено: API 31 и выше</string>
-    <string name="ds_demo_blur_off">API ниже 31: полупрозрачная заливка без размытия</string>
+    <string name="ds_demo_blur_on">Фон виден сквозь стекло: API 31 и выше</string>
+    <string name="ds_demo_blur_off">API ниже 31: ровная полупрозрачная заливка</string>
     <string name="ds_demo_buttons">Кнопки</string>
     <string name="ds_demo_primary">Основная</string>
     <string name="ds_demo_secondary">Вторичная</string>

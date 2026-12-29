@@ -12,8 +12,8 @@ class GlassModeTest {
     }
 
     @Test
-    fun `api 31 and above blur`() {
-        listOf(31, 34, 37).forEach { assertEquals(GlassMode.Blur, glassModeFor(it, lessEffects = false), "API $it") }
+    fun `api 31 and above show the backdrop`() {
+        listOf(31, 34, 37).forEach { assertEquals(GlassMode.Backdrop, glassModeFor(it, lessEffects = false), "API $it") }
     }
 
     @Test
