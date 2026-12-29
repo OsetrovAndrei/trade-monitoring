@@ -150,6 +150,7 @@ private fun SlotHeader(
     val colors = TmTheme.colors
     val type = TmTheme.typography
     val locale = currentLocale()
+    val price = rememberHeaderPrice(state)
     Row(
         modifier.padding(horizontal = TmSpacing.md, vertical = TmSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -169,10 +170,10 @@ private fun SlotHeader(
                     .then(if (onPickInstrument != null) Modifier.clickable(onClick = onPickInstrument) else Modifier),
             )
             Text(stringResource(state.timeframe.labelRes()), centered, style = type.caption, color = colors.text.secondary)
-            state.lastPrice?.let {
+            price.last?.let {
                 Text(PriceFormatter.format(it, locale), centered, style = type.price, color = colors.text.primary, maxLines = 1)
             }
-            state.changePercent?.let { PriceChange(it, centered) }
+            price.changePercent?.let { PriceChange(it, centered) }
             if (state.offline && state.candles.isNotEmpty()) {
                 Text(stringResource(R.string.chart_slot_offline), centered, style = type.micro, color = colors.text.tertiary)
             }
