@@ -59,7 +59,8 @@ private const val MIN_VISIBLE_BARS = 8L
  * same rule as the candles: only the last value may change in place.
  *
  * Gestures: one finger pans, two fingers zoom, a long press then drag shows the crosshair, a tap on a marker
- * calls [onMarkerClick]. The visible range lives in [state]. The crosshair of the touch is reported to
+ * calls [onMarkerClick]. The visible range lives in [state], which keeps following new candles after a gesture that left
+ * the newest one in view. The crosshair of the touch is reported to
  * [onCrosshairChange] (null when the finger lifts); [crosshair] draws the crosshair of another chart at the same
  * time, and the finger's own crosshair wins while it is down.
  */
@@ -94,7 +95,7 @@ fun TradeChart(
     val cachedKey = remember { arrayOfNulls<StaticKey>(1) }
     var touchCrosshair by remember { mutableStateOf<ChartCrosshair?>(null) }
 
-    val range = state.range ?: candles.defaultRange(intervalMs)
+    val range = candles.lastOrNull()?.let { state.visibleRange(it.timeMs) } ?: candles.defaultRange(intervalMs)
     val priceRange = range?.let { r ->
         PriceRange.fit(candles, type, indices = candles.visibleIndices(r, intervalMs), lines = lines.map { it.values })
     }
@@ -125,7 +126,7 @@ fun TradeChart(
                     var next = current
                     if (zoom != 1f) next = next.zoomAround(zoom.toDouble(), anchor, minWidth, maxWidth)
                     next = next.panBy(-(pan.x / plotWidth * next.widthMs).roundToLong())
-                    state.range = next.clampToData(data.first().timeMs, data.last().timeMs)
+                    state.moveTo(next.clampToData(data.first().timeMs, data.last().timeMs), data.last().timeMs)
                 }
             }
             .pointerInput(axisWidthPx, axisHeightPx) {
