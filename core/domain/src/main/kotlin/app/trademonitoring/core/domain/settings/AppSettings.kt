@@ -5,7 +5,7 @@ package app.trademonitoring.core.domain.settings
  * per-app locale of the system (0.1). The Russian-content toggle is not the UI language.
  *
  * @property themeId id of the selected theme, `aurora` by default.
- * @property lessEffects the "Less effects" switch: translucent glass instead of blur.
+ * @property lessEffects the "Less effects" switch: a flat fill instead of glass that shows the background.
  * @property hidePanesInLowSlots hides the RSI and MACD panes in a chart slot too low for them; full screen shows them.
  * @property showRussianContent off by default; only REST requests send it (WS v1 has no such field).
  * @property serverUrl base URL of the one server address (REST and WS both derive from it).

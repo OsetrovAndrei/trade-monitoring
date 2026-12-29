@@ -20,7 +20,10 @@ import app.trademonitoring.core.designsystem.theme.TmRadius
 import app.trademonitoring.core.designsystem.theme.TmSpacing
 import app.trademonitoring.core.designsystem.theme.TmTheme
 
-/** A glass panel: blur on API 31+, the translucent fill below. Use it for the few surfaces that should stand out. */
+/**
+ * A glass panel: the background shows through on API 31+, the translucent fill below. Use it for the few surfaces
+ * that should stand out.
+ */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
@@ -31,7 +34,7 @@ fun GlassCard(
     Column(modifier.glass(shape).padding(contentPadding), content = content)
 }
 
-/** A flat card for lists and groups: no blur, so many of them stay cheap. */
+/** A flat card for lists and groups: no backdrop, so many of them stay cheap. */
 @Composable
 fun TmCard(
     modifier: Modifier = Modifier,

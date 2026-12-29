@@ -46,7 +46,7 @@ import app.trademonitoring.core.designsystem.theme.TmThemes
 
 /**
  * The component gallery of the debug menu. The first section shows the two glass renderings side by side:
- * the blur needs API 31+, so below it both cards use the translucent fill.
+ * the see-through glass needs API 31+, so below it both cards use the translucent fill.
  */
 @Composable
 fun ComponentGallery() {

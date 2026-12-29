@@ -104,11 +104,11 @@ data class SurfaceColors(
     val grabber: Color,
 )
 
-/** A glass surface: gradient fill, border, edge highlights, shadow and, where the platform allows, a backdrop blur. */
+/** A glass surface: gradient fill, border, edge highlights, shadow and, where the platform allows, the backdrop. */
 @Immutable
 data class GlassTokens(
     val fill: GradientSpec,
-    /** Used instead of [fill] when the surface is not blurred (API 28-30 or "Less effects"). */
+    /** Used instead of [fill] when the background does not show through (API 28-30 or "Less effects"). */
     val fallbackFill: GradientSpec,
     val border: Color,
     val borderWidth: Dp,
@@ -117,6 +117,7 @@ data class GlassTokens(
     val shadowColor: Color,
     /** Compose cannot offset or blur a shadow like CSS; this is the elevation that looks closest to blur 44, y 18. */
     val shadowElevation: Dp,
+    /** The backdrop blur of the design canvas. Not drawn: it cannot be seen on the smooth glows of the background. */
     val blurRadius: Dp,
     val saturation: Float,
 )
