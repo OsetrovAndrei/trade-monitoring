@@ -28,9 +28,13 @@ class ChartState(initialRange: TimeRange? = null) {
             view = value?.let { View(it, null) }
         }
 
-    /** Shows [range] over candles whose newest one opens at [newestMs], and follows new candles if that one is in view. */
-    fun moveTo(range: TimeRange, newestMs: Long) {
-        view = View(range, newestMs.takeIf { it in range.fromMs..range.toMs })
+    /**
+     * Shows [range] over candles [intervalMs] apart whose newest one opens at [newestMs], and follows new candles if any
+     * part of that one is in view. A candle is drawn around its open time, so half of it can show past either edge.
+     */
+    fun moveTo(range: TimeRange, newestMs: Long, intervalMs: Long) {
+        val half = intervalMs / 2
+        view = View(range, newestMs.takeIf { it in range.fromMs - half..range.toMs + half })
     }
 
     /** The range to show now that the newest candle opens at [newestMs]; null while the chart shows its default window. */

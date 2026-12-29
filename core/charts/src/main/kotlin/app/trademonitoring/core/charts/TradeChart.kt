@@ -126,7 +126,7 @@ fun TradeChart(
                     var next = current
                     if (zoom != 1f) next = next.zoomAround(zoom.toDouble(), anchor, minWidth, maxWidth)
                     next = next.panBy(-(pan.x / plotWidth * next.widthMs).roundToLong())
-                    state.moveTo(next.clampToData(data.first().timeMs, data.last().timeMs), data.last().timeMs)
+                    state.moveTo(next.clampToData(data.first().timeMs, data.last().timeMs), data.last().timeMs, intervalMs)
                 }
             }
             .pointerInput(axisWidthPx, axisHeightPx) {
