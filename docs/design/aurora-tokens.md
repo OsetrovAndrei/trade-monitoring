@@ -29,11 +29,11 @@ If the canvas and these files disagree, the canvas wins and this folder is updat
 Accent alternatives shown on the canvas (a future user setting): `#5ee6c8`, `#6aa8ff`, `#ffb547`, `#ff7a8a`.
 
 ## Glass (`themes.aurora.glass`)
-A glass surface is: a 160° gradient fill (white 10 % → 2.5 % at 45 % → 5 %), a 1 dp border (white 13 %), an inner top highlight (white 22 %) and bottom edge (white 5 %), a drop shadow (black 45 %, blur 44, y 18), and, where the platform allows, a backdrop blur of 24 dp with saturation ×1.7.
+A glass surface is: a 160° gradient fill (white 10 % → 2.5 % at 45 % → 5 %), a 1 dp border (white 13 %), an inner top highlight (white 22 %) and bottom edge (white 5 %), a drop shadow (black 45 %, blur 44, y 18), and, where the platform allows, the backdrop with saturation ×1.7. The canvas also blurs the backdrop by 24 dp; the backdrop is only smooth glows, where that blur cannot be seen, so the app leaves it out.
 
 | API | Rendering |
 | --- | --- |
-| 31+ | Real blur through Haze (stream 1.2) |
+| 31+ | The background behind the surface, painted once with the saturation into a small picture that every surface shares. No blur pass: a live one kept the charts at about 37 frames a second on a Redmi 9 |
 | 28–30 | **Translucent fill fallback**: no blur, gradient `rgba(40,48,64,.92)` → `rgba(18,22,32,.94)`, same border, highlight and shadow |
 | any | The "Less effects" switch in Settings forces the fallback. It is on by itself below API 31 and can be turned on above it |
 
