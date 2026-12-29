@@ -27,12 +27,14 @@ import app.trademonitoring.core.charts.scale.priceExtremes
 import app.trademonitoring.core.charts.scale.NewsMarker
 import app.trademonitoring.core.charts.scale.PriceRange
 import app.trademonitoring.core.charts.scale.PriceScale
+import app.trademonitoring.core.charts.scale.SteadyScales
 import app.trademonitoring.core.charts.scale.TimeRange
 import app.trademonitoring.core.charts.scale.TimeScale
 import app.trademonitoring.core.charts.scale.VOLUME_SHARE
 import app.trademonitoring.core.charts.scale.fitValues
 import app.trademonitoring.core.charts.scale.nearestIndex
 import app.trademonitoring.core.charts.scale.niceTicks
+import app.trademonitoring.core.charts.scale.scaleView
 import app.trademonitoring.core.charts.scale.timeTicks
 import app.trademonitoring.core.charts.scale.visibleIndices
 import java.time.Instant
@@ -63,6 +65,7 @@ internal class ChartFrame(
     paneGap: Float = 0f,
     /** Kept free above and below the values of a pane, so a line at the edge of a fixed range is not cut in half. */
     val paneInset: Float = 0f,
+    scales: SteadyScales = SteadyScales(),
 ) {
     val layout = ChartLayout(plotHeight, showVolume, panes.size, paneGap)
 
@@ -74,28 +77,34 @@ internal class ChartFrame(
     val timeScale = TimeScale(range, plotWidth)
     val priceScale = PriceScale(priceRange, priceHeight)
 
-    /** The largest visible volume (0 when the volume bars are off), the scale of the volume bars. */
-    val volumeMax: Double = if (showVolume) candles.visibleIndices(range, intervalMs).maxOfOrNull { candles[it].volume } ?: 0.0 else 0.0
+    private val scaleView = scaleView(candles, range)
+
+    /** The top of the scale of the volume bars: at least the largest visible volume; 0 when the bars are off. */
+    val volumeMax: Double =
+        if (showVolume) scales.volumeMax(scaleView, candles.visibleIndices(range, intervalMs).maxOfOrNull { candles[it].volume } ?: 0.0) else 0.0
 
     /** The highest and lowest price on screen, marked on the right of the chart; null without visible candles. */
     val extremes: PriceExtremes? = priceExtremes(candles, type, candles.visibleIndices(range))
 
     /**
      * The scale of each pane, null when the pane has nothing to show in view (or no room). A pane without a fixed range
-     * fits its visible values, the last one included, so while that value is the extreme of the window every tick
-     * re-records the cached layer (as the price range does).
+     * fits its visible values, the last one included, and holds that scale while they stay inside (as the price does).
      */
     val paneScales: List<PriceScale?> = run {
         val indices = candles.visibleIndices(range, intervalMs)
         panes.map { pane ->
             val height = layout.paneHeight - 2 * paneInset
             if (height <= 0f) return@map null
-            val fitted = pane.range ?: fitValues(
-                series = pane.lines.map { it.values } + listOfNotNull(pane.histogram?.values),
-                indices = indices,
-                include = pane.levels,
+            val drawn = pane.range ?: scales.pane(
+                id = pane.id,
+                view = scaleView,
+                fitted = fitValues(
+                    series = pane.lines.map { it.values } + listOfNotNull(pane.histogram?.values),
+                    indices = indices,
+                    include = pane.levels,
+                ),
             )
-            fitted?.let { PriceScale(it, height) }
+            drawn?.let { PriceScale(it, height) }
         }
     }
 }

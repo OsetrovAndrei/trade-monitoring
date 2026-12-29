@@ -30,10 +30,12 @@ import app.trademonitoring.core.charts.scale.ChartType
 import app.trademonitoring.core.charts.scale.NewsMarker
 import app.trademonitoring.core.charts.scale.PriceRange
 import app.trademonitoring.core.charts.scale.PriceScale
+import app.trademonitoring.core.charts.scale.SteadyScales
 import app.trademonitoring.core.charts.scale.TimeScale
 import app.trademonitoring.core.charts.scale.clampToData
 import app.trademonitoring.core.charts.scale.defaultRange
 import app.trademonitoring.core.charts.scale.nearestIndex
+import app.trademonitoring.core.charts.scale.scaleView
 import app.trademonitoring.core.charts.scale.visibleIndices
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -57,6 +59,9 @@ private const val MIN_VISIBLE_BARS = 8L
  * Indicators: [lines] are drawn over the price (moving averages) and fitted into the price scale; each of [panes] is a
  * strip below the price on the same time axis (RSI, MACD). Their values follow the candles index by index, under the
  * same rule as the candles: only the last value may change in place.
+ *
+ * The scales are fitted to the candles in view and then held while the last one grows ([SteadyScales]), so a tick moves
+ * the last candle and not the whole chart.
  *
  * Gestures: one finger pans, two fingers zoom, a long press then drag shows the crosshair, a tap on a marker
  * calls [onMarkerClick]. The visible range lives in [state], which keeps following new candles after a gesture that left
@@ -96,8 +101,10 @@ fun TradeChart(
     var touchCrosshair by remember { mutableStateOf<ChartCrosshair?>(null) }
 
     val range = candles.lastOrNull()?.let { state.visibleRange(it.timeMs) } ?: candles.defaultRange(intervalMs)
+    val scales = remember(state) { SteadyScales() }
     val priceRange = range?.let { r ->
-        PriceRange.fit(candles, type, indices = candles.visibleIndices(r, intervalMs), lines = lines.map { it.values })
+        val fitted = PriceRange.fit(candles, type, indices = candles.visibleIndices(r, intervalMs), lines = lines.map { it.values })
+        scales.price(view = listOf(scaleView(candles, r), type, lines.map { it.id }), fitted = fitted)
     }
 
     // The gesture handlers outlive a composition, so they read the latest values through these.
@@ -205,6 +212,7 @@ fun TradeChart(
             panes = panes,
             paneGap = paneGapPx,
             paneInset = with(density) { PANE_INSET.toPx() },
+            scales = scales,
         )
         if (cacheHistory && frame.canCacheHistory()) {
             val key = frame.staticKey()
